@@ -1,5 +1,14 @@
 # How AarogyaDrishti AI Works
 
+> **Update (December 2026) — training pipeline rebuilt for accuracy on real patients.**
+> SMOTE is gone (models train on real people at the real disease rate), missing values are kept
+> blank instead of median-filled, every model is calibrated on out-of-fold scores, hyperparameters
+> are tuned on a locked 80% train split only, and the chained models use cross-fitted upstream
+> scores (no leakage). Established risk factors (BP, cholesterol, smoking, ...) are monotonic in every
+> model, so raising one can never lower a risk. Current numbers live in `reports/model_metrics.json` (shown in the dashboard
+> and README); sections below that mention SMOTE or median imputation describe the previous
+> pipeline and are kept for history.
+
 This document explains the whole system end to end: what data it trains on, how
 each model works, how the four models are chained together, how the dashboard
 collects input and explains its output, and how the whole pipeline is tested

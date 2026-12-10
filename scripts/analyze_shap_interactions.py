@@ -21,75 +21,34 @@ import os
 import sys
 
 import numpy as np
-import pandas as pd
 import shap
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 
-from src.models import diabetes_model, ckd_model, heart_model, hypertension_model
-from src.models.upstream import add_upstream_risks
-from src.models.tuned_params import load_tuned
+from src.models import ckd_model, common, diabetes_model, heart_model, hypertension_model  # noqa: E402
 
-DATA = os.path.join(ROOT, "data", "processed")
-
-
-def _load_diabetes():
-    df = pd.read_csv(os.path.join(DATA, "diabetes_nhanes_clean.csv"))
-    df = diabetes_model._engineer(df)
-    return df[diabetes_model.CHECKUP_SAFE_FEATURES], df["Outcome"], diabetes_model.XGB_PARAMS
+MODULES = {"diabetes": diabetes_model, "ckd": ckd_model, "heart": heart_model,
+           "hypertension": hypertension_model}
+LOADERS = MODULES  # kept for the --model choices
 
 
-def _load_ckd():
-    df = pd.read_csv(os.path.join(DATA, "ckd_nhanes_clean.csv"))
-    df = ckd_model._engineer(df)
-    feats = ckd_model.RAW_CHECKUP_FEATURES + ckd_model.ENGINEERED_FEATURES
-    params = {
-        **load_tuned("ckd", {"n_estimators": 100, "max_depth": 4, "learning_rate": 0.1}),
-        "random_state": 42, "eval_metric": "logloss",
-        "monotone_constraints": ckd_model.SAFE_MONOTONIC,
-    }
-    return df[feats], df["classification"], params
+def _data(module):
+    """Design matrix exactly as the shipped model sees it (real rows only, no
+    SMOTE; chained models get cross-fitted upstream risks)."""
+    df = module.load_training_frame()
+    raw = module.RECIPE._raw_needed(module.FEATURES) if hasattr(module, "RECIPE") else module.RAW_FEATURES
+    fills = common.fill_values_for(df, raw)
+    X = module.design_matrix(df, fills, module.FEATURES)
+    params = module.RECIPE.params if hasattr(module, "RECIPE") else module.XGB_PARAMS
+    return X, df[module.TARGET].astype(int), params
 
 
-def _load_heart():
-    df = pd.read_csv(os.path.join(DATA, "heart_clean.csv"))
-    df = heart_model._engineer(df)
-    df = add_upstream_risks(df)
-    df = heart_model._engineer_chained(df)
-    feats = heart_model.RAW_ISOLATED_FEATURES + heart_model.ENGINEERED_FEATURES + ["diabetes_risk", "ckd_risk"] + heart_model.CHAINED_ENGINEERED_FEATURES
-    chained_params = {**heart_model.XGB_PARAMS, "monotone_constraints": heart_model.CHAINED_MONOTONIC}
-    return df[feats], df["target"], chained_params
-
-
-def _load_hypertension():
-    df = pd.read_csv(os.path.join(DATA, "hypertension_nhanes_clean.csv"))
-    df = hypertension_model._engineer(df)
-    df = add_upstream_risks(df)
-    df = hypertension_model._engineer_chained(df)
-    feats = hypertension_model.RAW_ISOLATED_FEATURES + hypertension_model.ENGINEERED_FEATURES + ["diabetes_risk", "ckd_risk"] + hypertension_model.CHAINED_ENGINEERED_FEATURES
-    chained_params = {**hypertension_model.XGB_PARAMS, "monotone_constraints": hypertension_model.CHAINED_MONOTONIC}
-    return df[feats], df["Outcome"], chained_params
-
-
-LOADERS = {
-    "diabetes": _load_diabetes,
-    "ckd": _load_ckd,
-    "heart": _load_heart,
-    "hypertension": _load_hypertension,
-}
-
-
-def analyze_one(name, top_n, sample_size, seed=42):
+def analyze_one(name, top_n, sample_size, seed=common.SEED):
     from xgboost import XGBClassifier
-    from imblearn.over_sampling import SMOTE
 
-    X, y, params = LOADERS[name]()
-
-    smote = SMOTE(random_state=seed)
-    X_res, y_res = smote.fit_resample(X, y)
-    model = XGBClassifier(**params)
-    model.fit(X_res, y_res)
+    X, y, params = _data(MODULES[name])
+    model = XGBClassifier(**params).fit(X, y)
 
     sample = X.sample(n=min(sample_size, len(X)), random_state=seed)
     explainer = shap.TreeExplainer(model)
@@ -107,7 +66,7 @@ def analyze_one(name, top_n, sample_size, seed=42):
     for f1, f2, score in pairs[:top_n]:
         print(f"  {f1:26s} x {f2:26s}  {score:.5f}")
 
-    print(f"\n  Main-effect magnitudes (diagonal), for context:")
+    print("\n  Main-effect magnitudes (diagonal), for context:")
     main = sorted(zip(feats, np.diag(mean_abs)), key=lambda p: p[1], reverse=True)
     for f, score in main[:8]:
         print(f"    {f:26s}  {score:.5f}")

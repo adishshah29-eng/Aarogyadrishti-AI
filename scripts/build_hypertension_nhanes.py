@@ -68,6 +68,7 @@ def main():
     # ── Canonical checkup features ──
     out = pd.DataFrame()
     out["patient_id"] = "nhanes21_ht_" + df["SEQN"].astype(int).astype(str)
+    out["seqn"] = df["SEQN"].astype(int)
     out["age"] = df["RIDAGEYR"].astype(float)
     out["sex"] = np.where(is_female, 0.0, 1.0)
     out["bmi"] = df["BMXBMI"].astype(float)
@@ -92,9 +93,8 @@ def main():
     feat_cols = ["age", "sex", "bmi", "systolic_bp", "diastolic_bp", "glucose", "cholesterol",
                  "smoking", "waist_circumference", "height", "resting_pulse", "uric_acid",
                  "bun", "triglycerides", "cigs_per_day"]
-    for col in feat_cols:
-        med = out[col].median()
-        out[col] = out[col].fillna(med)
+    # Missing values stay blank (NaN): XGBoost handles them natively and the
+    # dashboard sends a blank for "I don't know" (see build_diabetes_nhanes.py).
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     out.to_csv(OUT, index=False)

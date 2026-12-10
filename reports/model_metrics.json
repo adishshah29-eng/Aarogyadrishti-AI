@@ -1,98 +1,280 @@
 {
+  "_protocol": "Real data only (no SMOTE); blanks kept for XGBoost; Platt calibration on out-of-fold scores; hyperparameters tuned on the 80% train split only; cross-fitted upstream risks; 'test' = untouched stratified 20% split.",
+  "_generated": "2026-12-10",
   "diabetes": {
     "checkup_safe": {
-      "accuracy": 0.8175,
-      "auc": 0.8683,
-      "f1": 0.5284,
-      "confusion": [
-        5662,
-        1025,
-        419,
-        806
-      ]
+      "cv": {
+        "n": 6329,
+        "prevalence": 0.1548,
+        "mean_predicted": 0.1544,
+        "auc": 0.8642,
+        "brier": 0.0877,
+        "brier_baseline": 0.1309,
+        "log_loss": 0.289,
+        "calibration_slope": 1.0216,
+        "calibration_intercept": 0.0332,
+        "accuracy": 0.8834,
+        "f1": 0.4721,
+        "sensitivity": 0.3367,
+        "specificity": 0.9835,
+        "confusion": [
+          5261,
+          88,
+          650,
+          330
+        ]
+      },
+      "test": {
+        "n": 1583,
+        "prevalence": 0.1548,
+        "mean_predicted": 0.1457,
+        "auc": 0.8606,
+        "brier": 0.0885,
+        "brier_baseline": 0.1308,
+        "log_loss": 0.2902,
+        "calibration_slope": 1.037,
+        "calibration_intercept": 0.156,
+        "accuracy": 0.8819,
+        "f1": 0.4516,
+        "sensitivity": 0.3143,
+        "specificity": 0.9858,
+        "confusion": [
+          1319,
+          19,
+          168,
+          77
+        ]
+      }
     }
   },
   "ckd": {
-    "baseline": {
-      "accuracy": 0.8617,
-      "auc": 0.826,
-      "f1": 0.6089,
-      "confusion": [
-        3886,
-        297,
-        416,
-        555
-      ]
-    },
     "checkup_safe": {
-      "accuracy": 0.8155,
-      "auc": 0.7943,
-      "f1": 0.529,
-      "confusion": [
-        3670,
-        513,
-        438,
-        533
-      ]
+      "cv": {
+        "n": 4123,
+        "prevalence": 0.1885,
+        "mean_predicted": 0.189,
+        "auc": 0.8011,
+        "brier": 0.1136,
+        "brier_baseline": 0.1529,
+        "log_loss": 0.3745,
+        "calibration_slope": 1.0313,
+        "calibration_intercept": 0.0348,
+        "accuracy": 0.8506,
+        "f1": 0.451,
+        "sensitivity": 0.3256,
+        "specificity": 0.9725,
+        "confusion": [
+          3254,
+          92,
+          524,
+          253
+        ]
+      },
+      "test": {
+        "n": 1031,
+        "prevalence": 0.1882,
+        "mean_predicted": 0.1924,
+        "auc": 0.8055,
+        "brier": 0.1146,
+        "brier_baseline": 0.1528,
+        "log_loss": 0.375,
+        "calibration_slope": 1.0379,
+        "calibration_intercept": 0.0105,
+        "accuracy": 0.8448,
+        "f1": 0.4406,
+        "sensitivity": 0.3247,
+        "specificity": 0.9654,
+        "confusion": [
+          808,
+          29,
+          131,
+          63
+        ]
+      }
+    },
+    "with_creatinine": {
+      "cv": {
+        "n": 4123,
+        "prevalence": 0.1885,
+        "mean_predicted": 0.1884,
+        "auc": 0.828,
+        "brier": 0.0955,
+        "brier_baseline": 0.1529,
+        "log_loss": 0.3267,
+        "calibration_slope": 1.0267,
+        "calibration_intercept": 0.0374,
+        "accuracy": 0.8816,
+        "f1": 0.5822,
+        "sensitivity": 0.4376,
+        "specificity": 0.9848,
+        "confusion": [
+          3295,
+          51,
+          437,
+          340
+        ]
+      }
     }
   },
   "heart": {
-    "baseline": {
-      "accuracy": 0.8116,
-      "auc": 0.6975,
-      "f1": 0.3168,
-      "confusion": [
-        3254,
-        342,
-        457,
-        187
-      ]
+    "chained": {
+      "cv": {
+        "n": 3392,
+        "prevalence": 0.1518,
+        "mean_predicted": 0.1527,
+        "auc": 0.7328,
+        "brier": 0.1153,
+        "brier_baseline": 0.1288,
+        "log_loss": 0.3785,
+        "calibration_slope": 1.0592,
+        "calibration_intercept": 0.0806,
+        "accuracy": 0.8502,
+        "f1": 0.0797,
+        "sensitivity": 0.0427,
+        "specificity": 0.9948,
+        "confusion": [
+          2862,
+          15,
+          493,
+          22
+        ]
+      },
+      "test": {
+        "n": 848,
+        "prevalence": 0.1521,
+        "mean_predicted": 0.1488,
+        "auc": 0.6945,
+        "brier": 0.1214,
+        "brier_baseline": 0.129,
+        "log_loss": 0.3969,
+        "calibration_slope": 0.7834,
+        "calibration_intercept": -0.3064,
+        "accuracy": 0.8467,
+        "f1": 0.0714,
+        "sensitivity": 0.0388,
+        "specificity": 0.9917,
+        "confusion": [
+          713,
+          6,
+          124,
+          5
+        ]
+      }
     },
     "isolated": {
-      "accuracy": 0.8099,
-      "auc": 0.6983,
-      "f1": 0.3162,
-      "confusion": [
-        3245,
-        351,
-        455,
-        189
-      ]
+      "cv": {
+        "n": 3392,
+        "prevalence": 0.1518,
+        "mean_predicted": 0.1529,
+        "auc": 0.7296,
+        "brier": 0.1155,
+        "brier_baseline": 0.1288,
+        "log_loss": 0.3796,
+        "calibration_slope": 1.0695,
+        "calibration_intercept": 0.095,
+        "accuracy": 0.8526,
+        "f1": 0.0975,
+        "sensitivity": 0.0524,
+        "specificity": 0.9958,
+        "confusion": [
+          2865,
+          12,
+          488,
+          27
+        ]
+      }
     },
-    "chained": {
-      "accuracy": 0.7559,
-      "auc": 0.7121,
-      "f1": 0.3528,
-      "confusion": [
-        2921,
-        675,
-        360,
-        284
-      ]
+    "baseline": {
+      "cv": {
+        "n": 3392,
+        "prevalence": 0.1518,
+        "mean_predicted": 0.1531,
+        "auc": 0.7256,
+        "brier": 0.116,
+        "brier_baseline": 0.1288,
+        "log_loss": 0.3812,
+        "calibration_slope": 1.0519,
+        "calibration_intercept": 0.0669,
+        "accuracy": 0.8535,
+        "f1": 0.1045,
+        "sensitivity": 0.0563,
+        "specificity": 0.9962,
+        "confusion": [
+          2866,
+          11,
+          486,
+          29
+        ]
+      }
     }
   },
   "hypertension": {
-    "isolated": {
-      "accuracy": 0.7365,
-      "auc": 0.8135,
-      "f1": 0.6769,
-      "confusion": [
-        3746,
-        1437,
-        708,
-        2248
-      ]
-    },
     "chained": {
-      "accuracy": 0.7319,
-      "auc": 0.8101,
-      "f1": 0.6668,
-      "confusion": [
-        3772,
-        1411,
-        771,
-        2185
-      ]
+      "cv": {
+        "n": 6511,
+        "prevalence": 0.3632,
+        "mean_predicted": 0.3629,
+        "auc": 0.8097,
+        "brier": 0.1686,
+        "brier_baseline": 0.2313,
+        "log_loss": 0.5045,
+        "calibration_slope": 1.0232,
+        "calibration_intercept": 0.01,
+        "accuracy": 0.7406,
+        "f1": 0.6379,
+        "sensitivity": 0.6292,
+        "specificity": 0.8041,
+        "confusion": [
+          3334,
+          812,
+          877,
+          1488
+        ]
+      },
+      "test": {
+        "n": 1628,
+        "prevalence": 0.363,
+        "mean_predicted": 0.3621,
+        "auc": 0.8007,
+        "brier": 0.1728,
+        "brier_baseline": 0.2312,
+        "log_loss": 0.5161,
+        "calibration_slope": 0.9388,
+        "calibration_intercept": -0.0151,
+        "accuracy": 0.7371,
+        "f1": 0.6445,
+        "sensitivity": 0.6565,
+        "specificity": 0.783,
+        "confusion": [
+          812,
+          225,
+          203,
+          388
+        ]
+      }
+    },
+    "isolated": {
+      "cv": {
+        "n": 6511,
+        "prevalence": 0.3632,
+        "mean_predicted": 0.3632,
+        "auc": 0.8089,
+        "brier": 0.1691,
+        "brier_baseline": 0.2313,
+        "log_loss": 0.5057,
+        "calibration_slope": 1.0132,
+        "calibration_intercept": 0.005,
+        "accuracy": 0.7412,
+        "f1": 0.6363,
+        "sensitivity": 0.6233,
+        "specificity": 0.8085,
+        "confusion": [
+          3352,
+          794,
+          891,
+          1474
+        ]
+      }
     }
   }
 }

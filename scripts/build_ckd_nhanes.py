@@ -164,6 +164,7 @@ def build():
 
     out = pd.DataFrame()
     out["patient_id"] = "nhanes_" + df["SEQN"].astype(int).astype(str)
+    out["seqn"] = df["SEQN"].astype(int)
     out["age"] = df["RIDAGEYR"].astype(float)
     out["sex"] = np.where(is_female, 0.0, 1.0)
     out["bmi"] = df["BMXBMI"].astype(float)
@@ -187,14 +188,9 @@ def build():
     out["acr"] = df["URDACT"].astype(float)
     out["classification"] = df["classification"].astype(int)
 
-    # Median-impute the checkup feature columns so the training pipeline (SMOTE)
-    # has clean input — mirrors how the other processed datasets are cleaned.
-    # Fasting glucose is a NHANES subsample, so it is the most-imputed column.
-    for col in ["bmi", "systolic_bp", "diastolic_bp", "glucose", "cholesterol", "smoking",
-                "waist_circumference", "resting_pulse", "uric_acid", "height", "bun", "triglycerides"]:
-        if out[col].isnull().any():
-            med = out[col].median()
-            out[col] = out[col].fillna(med if pd.notna(med) else 0.0)
+    # Missing checkup values stay blank (NaN). Fasting glucose is a NHANES
+    # sub-sample, so median-filling it put half the rows on one value and
+    # created a step in predicted risk there. XGBoost handles blanks natively.
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     out.to_csv(OUT, index=False)

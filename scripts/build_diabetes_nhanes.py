@@ -61,6 +61,7 @@ def main():
     # ── Canonical checkup features ──
     out = pd.DataFrame()
     out["patient_id"] = "nhanes21_" + df["SEQN"].astype(int).astype(str)
+    out["seqn"] = df["SEQN"].astype(int)
     out["age"] = df["RIDAGEYR"].astype(float)
     out["sex"] = np.where(is_female, 0.0, 1.0)
     out["bmi"] = df["BMXBMI"].astype(float)
@@ -82,14 +83,15 @@ def main():
     out = out.dropna(subset=["Outcome"]).reset_index(drop=True)
     out["Outcome"] = out["Outcome"].astype(int)
 
-    # Median-impute missing checkup features (glucose is a fasting subsample)
+    # Missing values are left blank (NaN) on purpose. Fasting glucose is only
+    # measured on a NHANES sub-sample, so filling the gaps with the median put
+    # ~60% of rows on one value (101 mg/dL) and the model learned a step in risk
+    # at exactly that value. XGBoost handles blanks natively, and the dashboard
+    # sends a blank for "I don't know", so training and use now match.
     feat_cols = ["age", "sex", "bmi", "systolic_bp", "diastolic_bp",
                  "glucose", "cholesterol", "smoking",
                  "waist_circumference", "resting_pulse", "uric_acid", "cigs_per_day",
                  "height", "triglycerides"]
-    for col in feat_cols:
-        med = out[col].median()
-        out[col] = out[col].fillna(med)
 
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     out.to_csv(OUT, index=False)
@@ -98,7 +100,7 @@ def main():
     n_neg = len(out) - n_pos
     print(f"Saved {OUT}")
     print(f"  {len(out)} adults  |  {n_pos} diabetic ({n_pos/len(out):.1%})  |  {n_neg} non-diabetic")
-    print(f"  Glucose unique values: {out['glucose'].nunique()}")
+    print(f"  Glucose unique values: {out['glucose'].nunique()}  (missing: {out['glucose'].isna().mean():.1%})")
     print(f"  Features: {feat_cols}")
 
 

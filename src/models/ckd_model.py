@@ -1,33 +1,51 @@
-import os
-import pandas as pd
-import numpy as np
-import joblib
-from xgboost import XGBClassifier
-from imblearn.over_sampling import SMOTE
-from sklearn.model_selection import KFold
-from sklearn.metrics import accuracy_score, roc_auc_score, f1_score, confusion_matrix
+"""
+Chronic Kidney Disease model (upstream).
 
-from src.models.feature_engineering import add_pulse_pressure, add_bmi_age_interaction, add_uric_acid_sex_normalized
+What it predicts: the likelihood that a person **currently has CKD markers**
+(eGFR < 60 by race-free CKD-EPI 2021, or urine albumin/creatinine >= 30 mg/g)
+— cross-sectional, from a single NHANES visit.
+
+Training cohort: NHANES 2017-2018 (5,154 real adults, ~18.8% positive), built
+by ``scripts/build_ckd_nhanes.py``. No synthetic rows; calibrated output.
+
+Checkup feature set (16): age, sex, bmi, systolic_bp, diastolic_bp, glucose,
+cholesterol, smoking, waist_circumference, resting_pulse, uric_acid, bun,
+triglycerides, plus engineered pulse_pressure, bmi_age_interaction and
+uric_acid_sex_norm. Serum creatinine is deliberately excluded: the label is
+computed from it. A "with creatinine" variant is cross-validated for
+comparison only.
+"""
+import os
+
+import pandas as pd
+
+from src.models import common
+from src.models.feature_engineering import (add_bmi_age_interaction, add_pulse_pressure,
+                                            add_uric_acid_sex_normalized)
 from src.models.tuned_params import load_tuned
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-DATA_PROCESSED = os.path.join(PROJECT_ROOT, "data", "processed")
-MODELS_DIR = os.path.join(PROJECT_ROOT, "models")
+NAME = "ckd"
+DATA_CSV = os.path.join(common.DATA_PROCESSED, "ckd_nhanes_clean.csv")
+TARGET = "classification"
 
 RAW_CHECKUP_FEATURES = ['age', 'sex', 'bmi', 'systolic_bp', 'diastolic_bp', 'glucose', 'cholesterol', 'smoking',
-                         'waist_circumference', 'resting_pulse', 'uric_acid', 'bun', 'triglycerides']
-# SHAP interaction analysis (scripts/analyze_shap_interactions.py) found
-# sex x uric_acid to be this model's second-strongest feature-pair
-# interaction — clinically sensible, since uric acid's normal range is
-# itself sex-specific (see the "uric_acid_sex_norm" definition below).
+                        'waist_circumference', 'resting_pulse', 'uric_acid', 'bun', 'triglycerides']
+RAW_FEATURES = RAW_CHECKUP_FEATURES
 ENGINEERED_FEATURES = ['pulse_pressure', 'bmi_age_interaction', 'uric_acid_sex_norm']
+FEATURES = RAW_CHECKUP_FEATURES + ENGINEERED_FEATURES
 
-# Monotonic constraints (checkup-safe, 16 features):
-# age↑ sex(any) bmi↑ sysBP↑ diaBP(any) glucose↑ chol(any) smoking(any)
+# age↑ sex(any) bmi↑ sysBP↑ diaBP↑ glucose↑ chol↑ smoking↑
 # waist↑ pulse↑ uric_acid↑ bun↑ triglycerides↑ pulse_pressure↑ bmi_age↑ uric_acid_sex_norm↑
-# (BUN is a direct kidney-filtration marker; not used to derive the eGFR
-# label, so — unlike serum_creatinine — it isn't leaky here.)
-SAFE_MONOTONIC = (1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1)
+# Established risk factors are non-decreasing so treatment effects in the survey data (statins, BP
+# drugs, quitting after diagnosis) cannot make high cholesterol, BP or smoking look protective.
+SAFE_MONOTONIC = (1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+
+DEFAULT_PARAMS = {
+    'n_estimators': 300, 'max_depth': 3, 'learning_rate': 0.05, 'min_child_weight': 5,
+    'subsample': 0.8, 'colsample_bytree': 0.8,
+}
+_BASE_PARAMS = {**load_tuned(NAME, DEFAULT_PARAMS), 'random_state': common.SEED, 'eval_metric': 'logloss'}
+XGB_PARAMS = {**_BASE_PARAMS, 'monotone_constraints': SAFE_MONOTONIC}
 
 
 def _engineer(df: pd.DataFrame) -> pd.DataFrame:
@@ -36,227 +54,76 @@ def _engineer(df: pd.DataFrame) -> pd.DataFrame:
     df = add_uric_acid_sex_normalized(df)
     return df
 
-def train_and_evaluate():
-    # Load processed data. Prefer the NHANES-derived cohort (5k+ adults, both
-    # sexes, CKD labelled by CKD-EPI 2021 eGFR + KDIGO albuminuria); fall back to
-    # the legacy 400-row UCI set if it has not been built yet.
-    data_path = os.path.join(DATA_PROCESSED, "ckd_nhanes_clean.csv")
-    if not os.path.exists(data_path):
-        data_path = os.path.join(DATA_PROCESSED, "ckd_clean.csv")
-    if not os.path.exists(data_path):
-        raise FileNotFoundError(f"Cleaned CKD data not found at {data_path}")
-    df = pd.read_csv(data_path)
-    df = _engineer(df)
 
-    # Define features. The checkup-safe set is non-invasive routine inputs only.
-    # 'serum_creatinine' is included in the baseline for an illustrative
-    # "with-lab" comparison, but it is LEAKY (eGFR — hence the label — is derived
-    # from it), so it is deliberately excluded from the shipped checkup-safe model.
-    checkup_safe_features = RAW_CHECKUP_FEATURES + ENGINEERED_FEATURES
-    baseline_features = checkup_safe_features + (['serum_creatinine'] if 'serum_creatinine' in df.columns else [])
-    target_col = 'classification'
-    
-    X_base = df[baseline_features]
-    X_safe = df[checkup_safe_features]
-    y = df[target_col]
-    
-    # Calculate training medians from the dataset
-    medians = df[checkup_safe_features].median().to_dict()
-    
-    # Initialize KFold
-    kf = KFold(n_splits=5, shuffle=True, random_state=42)
-    
-    # Dictionary to store metrics
-    metrics = {
-        'baseline': {'accuracy': [], 'auc': [], 'f1': [], 'confusion': []},
-        'checkup_safe': {'accuracy': [], 'auc': [], 'f1': [], 'confusion': []}
-    }
-    
-    # XGBoost hyperparameters
-    _tuned = load_tuned('ckd', {
-        'n_estimators': 100, 'max_depth': 4, 'learning_rate': 0.1,
-    })
-    base_params = {
-        **_tuned,
-        'random_state': 42,
-        'eval_metric': 'logloss',
-        'monotone_constraints': SAFE_MONOTONIC + ((1,) if 'serum_creatinine' in baseline_features else ()),
-    }
-    xgb_params = {
-        **_tuned,
-        'random_state': 42,
-        'eval_metric': 'logloss',
-        'monotone_constraints': SAFE_MONOTONIC,
-    }
+def load_training_frame() -> pd.DataFrame:
+    if not os.path.exists(DATA_CSV):
+        raise FileNotFoundError(f"{DATA_CSV} not found. Run scripts/build_ckd_nhanes.py first.")
+    return pd.read_csv(DATA_CSV)
 
-    # 5-fold CV for Baseline (Full-feature) Model
-    print("Training Baseline Model (5-fold CV)...")
-    for train_idx, val_idx in kf.split(X_base):
-        X_train, X_val = X_base.iloc[train_idx], X_base.iloc[val_idx]
-        y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
 
-        # Apply SMOTE to training split only
-        smote = SMOTE(random_state=42)
-        X_train_res, y_train_res = smote.fit_resample(X_train, y_train)
+def design_matrix(df: pd.DataFrame, fill_values: dict, features=None) -> pd.DataFrame:
+    raw = RAW_CHECKUP_FEATURES + [f for f in (features or []) if f not in FEATURES]
+    df = common.prepare_raw(df, raw, fill_values)
+    return _engineer(df)[features or FEATURES]
 
-        model = XGBClassifier(**base_params)
-        model.fit(X_train_res, y_train_res)
 
-        preds = model.predict(X_val)
-        probs = model.predict_proba(X_val)[:, 1]
+def fit(train_df: pd.DataFrame, params: dict = None, features=None) -> dict:
+    features = features or FEATURES
+    fills = common.fill_values_for(train_df, RAW_CHECKUP_FEATURES)
+    X = design_matrix(train_df, fills, features)
+    y = train_df[TARGET].astype(int)
+    model, calibrator = common.fit_calibrated(X, y, params or XGB_PARAMS)
+    return {'model': model, 'calibrator': calibrator, 'features': features,
+            'raw_features': RAW_CHECKUP_FEATURES, 'fill_values': fills,
+            'prevalence': float(y.mean()), 'n_train': int(len(y))}
 
-        metrics['baseline']['accuracy'].append(accuracy_score(y_val, preds))
-        metrics['baseline']['auc'].append(roc_auc_score(y_val, probs))
-        metrics['baseline']['f1'].append(f1_score(y_val, preds))
-        metrics['baseline']['confusion'].append(confusion_matrix(y_val, preds))
-        
-    # 5-fold CV for Checkup-safe Model
-    print("Training Checkup-safe Model (5-fold CV)...")
-    for train_idx, val_idx in kf.split(X_safe):
-        X_train, X_val = X_safe.iloc[train_idx], X_safe.iloc[val_idx]
-        y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
-        
-        # Apply SMOTE to training split only
-        smote = SMOTE(random_state=42)
-        X_train_res, y_train_res = smote.fit_resample(X_train, y_train)
-        
-        model = XGBClassifier(**xgb_params)
-        model.fit(X_train_res, y_train_res)
-        
-        preds = model.predict(X_val)
-        probs = model.predict_proba(X_val)[:, 1]
-        
-        metrics['checkup_safe']['accuracy'].append(accuracy_score(y_val, preds))
-        metrics['checkup_safe']['auc'].append(roc_auc_score(y_val, probs))
-        metrics['checkup_safe']['f1'].append(f1_score(y_val, preds))
-        metrics['checkup_safe']['confusion'].append(confusion_matrix(y_val, preds))
 
-    # Calculate average metrics
-    base_acc = np.mean(metrics['baseline']['accuracy'])
-    base_auc = np.mean(metrics['baseline']['auc'])
-    base_f1 = np.mean(metrics['baseline']['f1'])
-    base_conf = np.sum(metrics['baseline']['confusion'], axis=0)
-    
-    safe_acc = np.mean(metrics['checkup_safe']['accuracy'])
-    safe_auc = np.mean(metrics['checkup_safe']['auc'])
-    safe_f1 = np.mean(metrics['checkup_safe']['f1'])
-    safe_conf = np.sum(metrics['checkup_safe']['confusion'], axis=0)
-    
-    print("\n=== CKD Baseline Model Performance ===")
-    print(f"Accuracy: {base_acc:.4f}")
-    print(f"ROC AUC:  {base_auc:.4f}")
-    print(f"F1-Score: {base_f1:.4f}")
-    print("Confusion Matrix:\n", base_conf)
-    
-    print("\n=== CKD Checkup-Safe Model Performance ===")
-    print(f"Accuracy: {safe_acc:.4f}")
-    print(f"ROC AUC:  {safe_auc:.4f}")
-    print(f"F1-Score: {safe_f1:.4f}")
-    print("Confusion Matrix:\n", safe_conf)
-    
-    # Train final checkup-safe model on the entire dataset with SMOTE
-    print("\nTraining final checkup-safe model on entire dataset...")
-    smote = SMOTE(random_state=42)
-    X_safe_res, y_res = smote.fit_resample(X_safe, y)
-    
-    final_model = XGBClassifier(**xgb_params)
-    final_model.fit(X_safe_res, y_res)
-    
-    # Save the final checkup-safe model along with metadata
-    os.makedirs(MODELS_DIR, exist_ok=True)
-    model_path = os.path.join(MODELS_DIR, "ckd_model.pkl")
-    
-    model_data = {
-        'model': final_model,
-        'features': checkup_safe_features,
-        'medians': medians
-    }
-    joblib.dump(model_data, model_path)
-    print(f"Saved checkup-safe model to {model_path}")
-    
-    return {
-        'baseline': (base_acc, base_auc, base_f1, base_conf),
-        'checkup_safe': (safe_acc, safe_auc, safe_f1, safe_conf)
-    }
+def predict_frame(model_data: dict, df: pd.DataFrame):
+    X = design_matrix(df, model_data['fill_values'], model_data['features'])
+    return common.predict_calibrated(model_data['model'], model_data['calibrator'], X)
 
-# --- HANDOFF PREDICTION INTERFACE ---
 
-def _load_model_data():
-    model_path = os.path.join(os.path.dirname(__file__), "..", "..", "models", "ckd_model.pkl")
-    model_path = os.path.abspath(model_path)
-    if not os.path.exists(model_path):
-        raise FileNotFoundError(f"Trained CKD model file not found at {model_path}. Run training first.")
-    return joblib.load(model_path)
+def train_and_evaluate() -> dict:
+    df = load_training_frame()
+    train_idx, _ = common.locked_split(df[TARGET])
+    train_df = df.iloc[train_idx]
 
-def predict_risk(patient_df) -> float:
-    """
-    Exposes prediction interface for single patient risk scoring.
-    Accepts dict, Series, or DataFrame.
-    Returns 0-1 probability.
-    """
-    # Parse input into DataFrame
-    if isinstance(patient_df, dict):
-        df = pd.DataFrame([patient_df])
-    elif isinstance(patient_df, pd.Series):
-        df = pd.DataFrame([patient_df])
-    else:
-        df = patient_df.copy()
-        
-    # Load model and metadata
-    model_data = _load_model_data()
-    model = model_data['model']
-    features = model_data['features']
-    medians = model_data['medians']
-    
-    # Impute missing raw features using training medians, then derive engineered ones
-    for col in RAW_CHECKUP_FEATURES:
-        if col not in df.columns:
-            df[col] = medians[col]
-        else:
-            df[col] = df[col].fillna(medians[col])
-    df = _engineer(df)
+    print("CKD — 5-fold CV on the 80% train split (checkup features)...")
+    cv, _ = common.cross_validate(train_df, TARGET, fit, predict_frame)
+    print("CKD — locked 20% test split...")
+    test, _, _, _ = common.holdout(df, TARGET, fit, predict_frame)
 
-    # Extract only features model was trained on
-    df_feats = df[features]
+    # Comparison only: adding serum creatinine (leaky — the label is derived from it).
+    with_creat = FEATURES + ['serum_creatinine']
+    creat_params = {**_BASE_PARAMS, 'monotone_constraints': SAFE_MONOTONIC + (1,)}
+    creat_cv, _ = common.cross_validate(
+        train_df, TARGET,
+        lambda d: fit(d, params=creat_params, features=with_creat), predict_frame)
 
-    # Predict probability
-    probs = model.predict_proba(df_feats)
-    return float(probs[0, 1])
+    for label, m in (("CV (train split)", cv), ("Held-out test", test), ("CV + creatinine", creat_cv)):
+        print(f"  {label:17s} AUC={m['auc']:.4f}  Brier={m['brier']:.4f} (baseline {m['brier_baseline']:.4f})  "
+              f"mean predicted={m['mean_predicted']:.3f} vs actual {m['prevalence']:.3f}")
 
-def predict_risk_batch(patient_df) -> pd.DataFrame:
-    """
-    Exposes prediction interface for batch patient risk scoring.
-    Accepts DataFrame.
-    Returns DataFrame with columns [patient_id, ckd_risk].
-    """
+    path = common.save_model(NAME, fit(df))
+    print(f"Saved {path}")
+    return {'checkup_safe': {'cv': cv, 'test': test}, 'with_creatinine': {'cv': creat_cv}}
+
+
+# ── Prediction interface ───────────────────────────────────────────────────────
+def _load_model_data() -> dict:
+    return common.load_model(NAME)
+
+
+def predict_risk(patient) -> float:
+    return common.single_risk(predict_frame(_load_model_data(), common.to_frame(patient)))
+
+
+def predict_risk_batch(patient_df: pd.DataFrame) -> pd.DataFrame:
     df = patient_df.copy()
-    
-    # Load model and metadata
-    model_data = _load_model_data()
-    model = model_data['model']
-    features = model_data['features']
-    medians = model_data['medians']
-    
-    # Impute missing raw features, then derive engineered ones
-    for col in RAW_CHECKUP_FEATURES:
-        if col not in df.columns:
-            df[col] = medians[col]
-        else:
-            df[col] = df[col].fillna(medians[col])
-    df = _engineer(df)
+    probs = predict_frame(_load_model_data(), df)
+    ids = df['patient_id'].to_numpy() if 'patient_id' in df.columns else range(len(df))
+    return pd.DataFrame({'patient_id': ids, 'ckd_risk': probs})
 
-    # Extract features
-    df_feats = df[features]
-    
-    # Predict probabilities
-    probs = model.predict_proba(df_feats)[:, 1]
-    
-    # Construct result DataFrame
-    res = pd.DataFrame({
-        'patient_id': df['patient_id'] if 'patient_id' in df.columns else range(len(df)),
-        'ckd_risk': probs
-    })
-    return res
 
 if __name__ == "__main__":
     train_and_evaluate()

@@ -262,14 +262,8 @@ def clean_heart(path: str) -> pd.DataFrame:
 
     df_clean['target'] = df['TenYearCHD'].astype(int)
 
-    # Median-impute any missing feature values so SMOTE/XGBoost have clean input.
-    for col in df_clean.columns:
-        if col in ('patient_id', 'target'):
-            continue
-        if df_clean[col].isnull().any():
-            med = df_clean[col].median()
-            df_clean[col] = df_clean[col].fillna(med if pd.notna(med) else 0.0)
-
+    # Missing values stay blank (NaN): XGBoost handles them natively, and the
+    # dashboard sends a blank for any field the patient doesn't know.
     return df_clean
 
 
