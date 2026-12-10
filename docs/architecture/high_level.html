@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AarogyaDrishti AI: high-level architecture</title>
+  <!-- Optional: these two scripts only power the PNG/PDF export buttons. The diagram renders without them. -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js" integrity="sha384-en/ztfPSRkGfME4KIm05joYXynqzUgbsG5nMrj/xEFAHXkeZfO3yMK8QQ+mP7p1/" crossorigin="anonymous"></script>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+           background: #020617; min-height: 100vh; padding: 2rem; color: white; }
+    .container { max-width: 1300px; margin: 0 auto; }
+    .header { margin-bottom: 1.25rem; }
+    .header-row { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.4rem; }
+    .pulse-dot { width: 12px; height: 12px; background: #22d3ee; border-radius: 50%; }
+    h1 { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.025em; }
+    .subtitle { color: #94a3b8; font-size: 0.875rem; margin-left: 1.75rem; }
+    .diagram-container { background: rgba(15, 23, 42, 0.5); border-radius: 1rem; border: 1px solid #1e293b;
+                         padding: 1rem; overflow-x: auto; }
+    svg { width: 100%; min-width: 900px; display: block;
+          font-family: 'JetBrains Mono', ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1.5rem; }
+    .card { background: rgba(15, 23, 42, 0.5); border-radius: 0.75rem; border: 1px solid #1e293b; padding: 1.25rem; }
+    .card-header { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
+    .card-dot { width: 8px; height: 8px; border-radius: 50%; }
+    .card-dot.cyan { background: #22d3ee; } .card-dot.emerald { background: #34d399; }
+    .card-dot.violet { background: #a78bfa; } .card-dot.amber { background: #fbbf24; }
+    .card-dot.rose { background: #fb7185; }
+    .card h3 { font-size: 0.875rem; font-weight: 600; }
+    .card ul { list-style: none; color: #94a3b8; font-size: 0.75rem; line-height: 1.45; }
+    .card li { margin-bottom: 0.4rem; }
+    .footer { text-align: center; margin-top: 1.5rem; color: #475569; font-size: 0.75rem; }
+    .toolbar { display: flex; gap: 0.5rem; margin-left: auto; flex-shrink: 0; align-items: center; }
+    .toolbar-toggle { background: transparent; border: none; color: #475569; cursor: pointer; font-size: 1.25rem;
+                      line-height: 1; padding: 0.25rem 0.5rem; border-radius: 0.375rem; }
+    .toolbar-toggle:hover { color: #94a3b8; background: rgba(30, 41, 59, 0.5); }
+    .toolbar-actions { display: none; gap: 0.5rem; }
+    .toolbar.expanded .toolbar-actions { display: flex; }
+    .toolbar-actions button { background: rgba(30, 41, 59, 0.8); border: 1px solid #334155; color: #94a3b8;
+                              padding: 0.375rem 0.75rem; border-radius: 0.375rem; font-family: inherit;
+                              font-size: 0.75rem; cursor: pointer; white-space: nowrap; }
+    .toolbar-actions button:hover { background: rgba(51, 65, 85, 0.8); color: white; border-color: #475569; }
+    /* slide mode: header and diagram only, sized to fill a 16:9 screen */
+    body.slide { padding: 22px 28px; height: 100vh; overflow: hidden; }
+    body.slide .container { max-width: none; height: 100%; display: flex; flex-direction: column; }
+    body.slide .header { margin-bottom: 12px; }
+    body.slide .diagram-container { flex: 1; min-height: 0; padding: 10px; display: flex; justify-content: center; }
+    body.slide svg { width: auto; height: 100%; min-width: 0; }
+    body.slide .cards, body.slide .footer, body.slide .toolbar { display: none; }
+    @media print { body { background: #020617; padding: 1rem; } .toolbar { display: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="container" id="report-container">
+    <div class="header">
+      <div class="header-row">
+        <div class="pulse-dot"></div>
+        <h1>AarogyaDrishti AI: high-level architecture</h1>
+        <div class="toolbar">
+          <div class="toolbar-actions">
+            <button onclick="exportAs(this, 'copy')">Copy</button>
+            <button onclick="exportAs(this, 'png')">PNG</button>
+            <button onclick="exportAs(this, 'pdf')">PDF</button>
+          </div>
+          <button class="toolbar-toggle" onclick="this.parentElement.classList.toggle('expanded')"
+                  title="Export options" aria-label="Export options">&#8943;</button>
+        </div>
+      </div>
+      <p class="subtitle">How a checkup becomes four calibrated risks, one index and a plain-language summary</p>
+    </div>
+    <div class="diagram-container">
+<svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" role="img">
+<defs>
+<marker id="ae-22d3ee" markerWidth="9" markerHeight="7" refX="8.5" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#22d3ee"/></marker>
+<marker id="as-22d3ee" markerWidth="9" markerHeight="7" refX="0.5" refY="3.5" orient="auto"><polygon points="9 0, 0 3.5, 9 7" fill="#22d3ee"/></marker>
+<marker id="ae-34d399" markerWidth="9" markerHeight="7" refX="8.5" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#34d399"/></marker>
+<marker id="as-34d399" markerWidth="9" markerHeight="7" refX="0.5" refY="3.5" orient="auto"><polygon points="9 0, 0 3.5, 9 7" fill="#34d399"/></marker>
+<marker id="ae-6ee7b7" markerWidth="9" markerHeight="7" refX="8.5" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#6ee7b7"/></marker>
+<marker id="as-6ee7b7" markerWidth="9" markerHeight="7" refX="0.5" refY="3.5" orient="auto"><polygon points="9 0, 0 3.5, 9 7" fill="#6ee7b7"/></marker>
+<marker id="ae-94a3b8" markerWidth="9" markerHeight="7" refX="8.5" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#94a3b8"/></marker>
+<marker id="as-94a3b8" markerWidth="9" markerHeight="7" refX="0.5" refY="3.5" orient="auto"><polygon points="9 0, 0 3.5, 9 7" fill="#94a3b8"/></marker>
+<marker id="ae-a78bfa" markerWidth="9" markerHeight="7" refX="8.5" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#a78bfa"/></marker>
+<marker id="as-a78bfa" markerWidth="9" markerHeight="7" refX="0.5" refY="3.5" orient="auto"><polygon points="9 0, 0 3.5, 9 7" fill="#a78bfa"/></marker>
+<marker id="ae-fbbf24" markerWidth="9" markerHeight="7" refX="8.5" refY="3.5" orient="auto"><polygon points="0 0, 9 3.5, 0 7" fill="#fbbf24"/></marker>
+<marker id="as-fbbf24" markerWidth="9" markerHeight="7" refX="0.5" refY="3.5" orient="auto"><polygon points="9 0, 0 3.5, 9 7" fill="#fbbf24"/></marker>
+<pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="0.5"/></pattern>
+</defs>
+<rect width="100%" height="100%" fill="url(#grid)"/>
+<rect x="185" y="20" width="1000" height="415" rx="12" fill="rgba(251,191,36,0.03)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="8,4"/>
+<rect x="185" y="470" width="1000" height="170" rx="12" fill="rgba(251,191,36,0.03)" stroke="#fbbf24" stroke-width="1" stroke-dasharray="8,4"/>
+<g class="container-box">
+<rect x="455" y="70" width="370" height="215" rx="6" fill="#0f172a"/>
+<rect class="frame" x="455" y="70" width="370" height="215" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="467" y="90.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">Chained risk engine</text>
+<text x="467" y="110.0" fill="#94a3b8" font-size="10.5" text-anchor="start">XGBoost · monotone · calibrated</text>
+</g>
+<path d="M 160 150 L 203 150" fill="none" stroke="#94a3b8" stroke-width="1.6" marker-end="url(#ae-94a3b8)"/>
+<path d="M 205 190 L 162 190" fill="none" stroke="#22d3ee" stroke-width="1.6" marker-end="url(#ae-22d3ee)"/>
+<path d="M 162 367 L 203 367" fill="none" stroke="#fbbf24" stroke-width="1.6" stroke-dasharray="6,4" marker-start="url(#as-fbbf24)" marker-end="url(#ae-fbbf24)"/>
+<path d="M 312 320 L 312 287" fill="none" stroke="#34d399" stroke-width="1.6" stroke-dasharray="6,4" marker-end="url(#ae-34d399)"/>
+<path d="M 420 160 L 453 160" fill="none" stroke="#22d3ee" stroke-width="1.6" marker-end="url(#ae-22d3ee)"/>
+<path d="M 825 160 L 863 160" fill="none" stroke="#34d399" stroke-width="1.6" marker-end="url(#ae-34d399)"/>
+<path d="M 1015 70 L 1015 50 L 312 50 L 312 68" fill="none" stroke="#34d399" stroke-width="1.6" marker-end="url(#ae-34d399)"/>
+<path d="M 640 320 L 640 287" fill="none" stroke="#a78bfa" stroke-width="1.6" marker-end="url(#ae-a78bfa)"/>
+<path d="M 825 380 L 845 380 L 845 240 L 863 240" fill="none" stroke="#a78bfa" stroke-width="1.6" marker-end="url(#ae-a78bfa)"/>
+<path d="M 1015 320 L 1015 287" fill="none" stroke="#a78bfa" stroke-width="1.6" marker-end="url(#ae-a78bfa)"/>
+<path d="M 420 565 L 453 565" fill="none" stroke="#34d399" stroke-width="1.6" marker-end="url(#ae-34d399)"/>
+<path d="M 625 565 L 658 565" fill="none" stroke="#34d399" stroke-width="1.6" marker-end="url(#ae-34d399)"/>
+<path d="M 910 565 L 943 565" fill="none" stroke="#34d399" stroke-width="1.6" marker-end="url(#ae-34d399)"/>
+<path d="M 785 500 L 785 417" fill="none" stroke="#a78bfa" stroke-width="1.6" marker-end="url(#ae-a78bfa)"/>
+<path d="M 610 156 L 660 156" fill="none" stroke="#6ee7b7" stroke-width="1.6" marker-end="url(#ae-6ee7b7)"/>
+<path d="M 610 156 L 660 212" fill="none" stroke="#6ee7b7" stroke-width="1.6" marker-end="url(#ae-6ee7b7)"/>
+<path d="M 610 212 L 660 156" fill="none" stroke="#6ee7b7" stroke-width="1.6" marker-end="url(#ae-6ee7b7)"/>
+<path d="M 610 212 L 660 212" fill="none" stroke="#6ee7b7" stroke-width="1.6" marker-end="url(#ae-6ee7b7)"/>
+<g class="box">
+<rect x="20" y="120" width="140" height="90" rx="6" fill="#0f172a"/>
+<rect class="frame" x="20" y="120" width="140" height="90" rx="6" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1.5"/>
+<text x="32" y="140.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">User</text>
+<text x="32" y="160.0" fill="#94a3b8" font-size="10.5" text-anchor="start">patient or</text>
+<text x="32" y="174.5" fill="#94a3b8" font-size="10.5" text-anchor="start">doctor, in a</text>
+<text x="32" y="189.0" fill="#94a3b8" font-size="10.5" text-anchor="start">web browser</text>
+</g>
+<g class="box">
+<rect x="20" y="322" width="140" height="90" rx="6" fill="#0f172a"/>
+<rect class="frame" x="20" y="322" width="140" height="90" rx="6" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1.5"/>
+<text x="32" y="342.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">Gemini API</text>
+<text x="32" y="362.0" fill="#94a3b8" font-size="10.5" text-anchor="start">external,</text>
+<text x="32" y="376.5" fill="#94a3b8" font-size="10.5" text-anchor="start">reads the</text>
+<text x="32" y="391.0" fill="#94a3b8" font-size="10.5" text-anchor="start">lab report</text>
+</g>
+<g class="box">
+<rect x="205" y="70" width="215" height="215" rx="6" fill="#0f172a"/>
+<rect class="frame" x="205" y="70" width="215" height="215" rx="6" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1.5"/>
+<text x="217" y="90.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">Streamlit web app</text>
+<text x="217" y="110.0" fill="#94a3b8" font-size="10.5" text-anchor="start">3-step input wizard</text>
+<text x="217" y="124.5" fill="#94a3b8" font-size="10.5" text-anchor="start">range checks on inputs</text>
+<text x="217" y="139.0" fill="#94a3b8" font-size="10.5" text-anchor="start">Simple view: short</text>
+<text x="217" y="153.5" fill="#94a3b8" font-size="10.5" text-anchor="start">  summary first</text>
+<text x="217" y="168.0" fill="#94a3b8" font-size="10.5" text-anchor="start">Doctor view: all the</text>
+<text x="217" y="182.5" fill="#94a3b8" font-size="10.5" text-anchor="start">  details on request</text>
+<text x="217" y="197.0" fill="#94a3b8" font-size="10.5" text-anchor="start">what-if simulator</text>
+<text x="217" y="212.5" fill="#22d3ee" font-size="9.5" text-anchor="start">src/dashboard/</text>
+</g>
+<g class="box">
+<rect x="205" y="320" width="215" height="95" rx="6" fill="#0f172a"/>
+<rect class="frame" x="205" y="320" width="215" height="95" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="217" y="340.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">Lab-report reader</text>
+<text x="217" y="360.0" fill="#94a3b8" font-size="10.5" text-anchor="start">optional, with consent</text>
+<text x="217" y="374.5" fill="#94a3b8" font-size="10.5" text-anchor="start">PDF, photo or Word</text>
+<text x="217" y="389.0" fill="#94a3b8" font-size="10.5" text-anchor="start">read in memory only</text>
+</g>
+<g class="box">
+<rect x="472" y="135" width="138" height="44" rx="6" fill="#0f172a"/>
+<rect class="frame" x="472" y="135" width="138" height="44" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="484" y="154.5" fill="white" font-size="11.5" font-weight="700" text-anchor="start">Diabetes</text>
+<text x="484" y="173.0" fill="#94a3b8" font-size="9.5" text-anchor="start">has it now</text>
+</g>
+<g class="box">
+<rect x="472" y="191" width="138" height="44" rx="6" fill="#0f172a"/>
+<rect class="frame" x="472" y="191" width="138" height="44" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="484" y="210.5" fill="white" font-size="11.5" font-weight="700" text-anchor="start">Kidney (CKD)</text>
+<text x="484" y="229.0" fill="#94a3b8" font-size="9.5" text-anchor="start">has markers now</text>
+</g>
+<g class="box">
+<rect x="660" y="135" width="150" height="44" rx="6" fill="#0f172a"/>
+<rect class="frame" x="660" y="135" width="150" height="44" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="672" y="154.5" fill="white" font-size="11.5" font-weight="700" text-anchor="start">Heart disease</text>
+<text x="672" y="173.0" fill="#94a3b8" font-size="9.5" text-anchor="start">next 10 years</text>
+</g>
+<g class="box">
+<rect x="660" y="191" width="150" height="44" rx="6" fill="#0f172a"/>
+<rect class="frame" x="660" y="191" width="150" height="44" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="672" y="210.5" fill="white" font-size="11.5" font-weight="700" text-anchor="start">Hypertension</text>
+<text x="672" y="229.0" fill="#94a3b8" font-size="9.5" text-anchor="start">diagnosed now</text>
+</g>
+<g class="box">
+<rect x="472" y="246" width="338" height="28" rx="6" fill="#0f172a"/>
+<rect class="frame" x="472" y="246" width="338" height="28" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="641.0" y="265" fill="white" font-size="11" font-weight="700" text-anchor="middle">CRI: one 0-100 index from all four</text>
+</g>
+<g class="box">
+<rect x="865" y="70" width="300" height="215" rx="6" fill="#0f172a"/>
+<rect class="frame" x="865" y="70" width="300" height="215" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="877" y="90.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">Explainability</text>
+<text x="877" y="110.0" fill="#94a3b8" font-size="10.5" text-anchor="start">SHAP: you vs a healthy person</text>
+<text x="877" y="124.5" fill="#94a3b8" font-size="10.5" text-anchor="start">  of the same age and sex</text>
+<text x="877" y="139.0" fill="#94a3b8" font-size="10.5" text-anchor="start">split: can / can&#x27;t change</text>
+<text x="877" y="153.5" fill="#94a3b8" font-size="10.5" text-anchor="start">biggest levers, re-scored</text>
+<text x="877" y="168.0" fill="#94a3b8" font-size="10.5" text-anchor="start">patient summary written by</text>
+<text x="877" y="182.5" fill="#94a3b8" font-size="10.5" text-anchor="start">  fixed rules (no AI text)</text>
+<text x="877" y="197.0" fill="#94a3b8" font-size="10.5" text-anchor="start">notes cite guideline ranges</text>
+<text x="877" y="212.5" fill="#34d399" font-size="9.5" text-anchor="start">src/explainability/</text>
+</g>
+<g class="box">
+<rect x="455" y="320" width="370" height="95" rx="6" fill="#0f172a"/>
+<rect class="frame" x="455" y="320" width="370" height="95" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="467" y="340.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">Model files</text>
+<text x="467" y="360.0" fill="#94a3b8" font-size="10.5" text-anchor="start">4 calibrated XGBoost models</text>
+<text x="467" y="374.5" fill="#94a3b8" font-size="10.5" text-anchor="start">accuracy metrics + evaluation cache</text>
+<text x="467" y="390.0" fill="#a78bfa" font-size="9.5" text-anchor="start">models/ · reports/</text>
+</g>
+<g class="box">
+<rect x="865" y="320" width="300" height="95" rx="6" fill="#0f172a"/>
+<rect class="frame" x="865" y="320" width="300" height="95" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="877" y="340.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">Guideline advice</text>
+<text x="877" y="360.0" fill="#94a3b8" font-size="10.5" text-anchor="start">plain-language advice per factor</text>
+<text x="877" y="374.5" fill="#94a3b8" font-size="10.5" text-anchor="start">sources: ADA, ACC/AHA, WHO, IDF</text>
+<text x="877" y="390.0" fill="#a78bfa" font-size="9.5" text-anchor="start">src/config/</text>
+</g>
+<g class="box">
+<rect x="205" y="500" width="215" height="120" rx="6" fill="#0f172a"/>
+<rect class="frame" x="205" y="500" width="215" height="120" rx="6" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1.5"/>
+<text x="217" y="520.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">Real survey data</text>
+<text x="217" y="540.0" fill="#94a3b8" font-size="10.5" text-anchor="start">NHANES 2017-18: kidney</text>
+<text x="217" y="554.5" fill="#94a3b8" font-size="10.5" text-anchor="start">NHANES 2021-23:</text>
+<text x="217" y="569.0" fill="#94a3b8" font-size="10.5" text-anchor="start">  diabetes, BP</text>
+<text x="217" y="583.5" fill="#94a3b8" font-size="10.5" text-anchor="start">Framingham: heart</text>
+<text x="217" y="599.0" fill="#a78bfa" font-size="9.5" text-anchor="start">no synthetic rows</text>
+</g>
+<g class="box">
+<rect x="455" y="500" width="170" height="120" rx="6" fill="#0f172a"/>
+<rect class="frame" x="455" y="500" width="170" height="120" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="467" y="520.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">Dataset builders</text>
+<text x="467" y="540.0" fill="#94a3b8" font-size="10.5" text-anchor="start">join exam + lab</text>
+<text x="467" y="554.5" fill="#94a3b8" font-size="10.5" text-anchor="start">  files</text>
+<text x="467" y="569.0" fill="#94a3b8" font-size="10.5" text-anchor="start">define labels</text>
+<text x="467" y="583.5" fill="#94a3b8" font-size="10.5" text-anchor="start">blanks stay blank</text>
+</g>
+<g class="box">
+<rect x="660" y="500" width="250" height="120" rx="6" fill="#0f172a"/>
+<rect class="frame" x="660" y="500" width="250" height="120" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="672" y="520.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">Training</text>
+<text x="672" y="540.0" fill="#94a3b8" font-size="10.5" text-anchor="start">locked 80/20 split</text>
+<text x="672" y="554.5" fill="#94a3b8" font-size="10.5" text-anchor="start">5-fold cross-validation</text>
+<text x="672" y="569.0" fill="#94a3b8" font-size="10.5" text-anchor="start">monotone XGBoost</text>
+<text x="672" y="583.5" fill="#94a3b8" font-size="10.5" text-anchor="start">Platt calibration</text>
+<text x="672" y="598.0" fill="#94a3b8" font-size="10.5" text-anchor="start">cross-fitted stage 1</text>
+</g>
+<g class="box">
+<rect x="945" y="500" width="220" height="120" rx="6" fill="#0f172a"/>
+<rect class="frame" x="945" y="500" width="220" height="120" rx="6" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1.5"/>
+<text x="957" y="520.5" fill="white" font-size="12.5" font-weight="700" text-anchor="start">Evaluation</text>
+<text x="957" y="540.0" fill="#94a3b8" font-size="10.5" text-anchor="start">20% test set, scored</text>
+<text x="957" y="554.5" fill="#94a3b8" font-size="10.5" text-anchor="start">  once</text>
+<text x="957" y="569.0" fill="#94a3b8" font-size="10.5" text-anchor="start">new people:</text>
+<text x="957" y="583.5" fill="#94a3b8" font-size="10.5" text-anchor="start">  NHANES 2021-23</text>
+</g>
+<text class="label" x="197" y="38" fill="#fbbf24" font-size="11" font-weight="700" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">ONLINE · for each patient, in seconds · no database</text>
+<text class="label" x="197" y="488" fill="#fbbf24" font-size="11" font-weight="700" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">OFFLINE · training, run once (about 1.5 min)</text>
+<text class="label" x="472" y="129" fill="#6ee7b7" font-size="9" font-weight="700" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">STAGE 1</text>
+<text class="label" x="660" y="129" fill="#6ee7b7" font-size="9" font-weight="700" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">STAGE 2 · uses stage-1 risks</text>
+<text class="label" x="172" y="143" fill="white" font-size="12" font-weight="400" text-anchor="middle" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">①</text>
+<text class="label" x="172" y="208" fill="white" font-size="12" font-weight="400" text-anchor="middle" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">⑥</text>
+<text class="label" x="436" y="152" fill="white" font-size="12" font-weight="400" text-anchor="middle" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">③</text>
+<text class="label" x="844" y="152" fill="white" font-size="12" font-weight="400" text-anchor="middle" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">④</text>
+<text class="label" x="660" y="45" fill="white" font-size="10.5" font-weight="400" text-anchor="middle" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">⑤ summary · reasons · levers</text>
+<text class="label" x="320" y="306" fill="#6ee7b7" font-size="9.5" font-weight="400" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">② pre-fills, after review</text>
+<text class="label" x="172" y="359" fill="white" font-size="12" font-weight="400" text-anchor="middle" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">②</text>
+<text class="label" x="648" y="306" fill="#94a3b8" font-size="9.5" font-weight="400" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">loaded once, cached</text>
+<text class="label" x="793" y="458" fill="#94a3b8" font-size="9.5" font-weight="400" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">writes model files</text>
+<rect x="185" y="663" width="18" height="11" rx="2" fill="rgba(8,51,68,0.4)" stroke="#22d3ee" stroke-width="1"/>
+<text class="legend" x="210" y="672" fill="#94a3b8" font-size="10" font-weight="400" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">web page</text>
+<rect x="286.8" y="663" width="18" height="11" rx="2" fill="rgba(6,78,59,0.4)" stroke="#34d399" stroke-width="1"/>
+<text class="legend" x="311.8" y="672" fill="#94a3b8" font-size="10" font-weight="400" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">Python code</text>
+<rect x="406.9" y="663" width="18" height="11" rx="2" fill="rgba(76,29,149,0.4)" stroke="#a78bfa" stroke-width="1"/>
+<text class="legend" x="431.9" y="672" fill="#94a3b8" font-size="10" font-weight="400" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">data / files</text>
+<rect x="533.1" y="663" width="18" height="11" rx="2" fill="rgba(120,53,15,0.3)" stroke="#fbbf24" stroke-width="1"/>
+<text class="legend" x="558.1" y="672" fill="#94a3b8" font-size="10" font-weight="400" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">outside service</text>
+<rect x="677.6" y="663" width="18" height="11" rx="2" fill="rgba(30,41,59,0.5)" stroke="#94a3b8" stroke-width="1"/>
+<text class="legend" x="702.6" y="672" fill="#94a3b8" font-size="10" font-weight="400" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">person</text>
+<rect x="767.2" y="663" width="18" height="11" rx="2" fill="none" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,2"/>
+<text class="legend" x="792.2" y="672" fill="#94a3b8" font-size="10" font-weight="400" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">where it runs</text>
+<line x1="899.5" y1="668" x2="917.5" y2="668" stroke="#94a3b8" stroke-width="1.5" stroke-dasharray="4,3"/>
+<text class="legend" x="924.5" y="672" fill="#94a3b8" font-size="10" font-weight="400" text-anchor="start" stroke="#020617" stroke-width="4" paint-order="stroke" stroke-linejoin="round">optional path</text>
+</svg>
+    </div>
+    <div class="cards">
+      <div class="card"><div class="card-header"><div class="card-dot cyan"></div><h3>One request, step by step</h3></div><ul><li>• ① values typed in, or ② read from a lab report and checked by the user</li><li>• ③ the app sends one row to the chained engine</li><li>• ④ four calibrated risks and the 0-100 index go to explainability</li><li>• ⑤ summary, reasons and levers come back; ⑥ Simple view first, Doctor view on request</li></ul></div>
+      <div class="card"><div class="card-header"><div class="card-dot emerald"></div><h3>Accuracy, measured honestly</h3></div><ul><li>• Real survey data only; no SMOTE or synthetic rows</li><li>• Held-out 20% test AUC: diabetes 0.861, kidney 0.806, heart 0.695, BP 0.801</li><li>• New people (NHANES 2021-23): kidney 0.805, heart 0.788</li><li>• Monotone limits: a worse value can never lower a risk</li></ul></div>
+      <div class="card"><div class="card-header"><div class="card-dot rose"></div><h3>Privacy and safety</h3></div><ul><li>• No database: values live only in the browser session</li><li>• A lab report is read in memory after consent and never saved</li><li>• The patient summary uses fixed rules, not generated text</li><li>• A screening aid, not a diagnosis</li></ul></div>
+    </div>
+    <p class="footer">AarogyaDrishti AI · drawn by scripts/architecture_diagrams.py from the code it describes</p>
+  </div>
+  <script>
+    if (new URLSearchParams(location.search).has('slide')) document.body.classList.add('slide');
+    async function exportAs(btn, kind) {
+      const orig = btn.textContent;
+      btn.textContent = '...';
+      try {
+        const el = document.getElementById('report-container');
+        const r = el.getBoundingClientRect();
+        const pad = 32;
+        const canvas = await html2canvas(document.body, { backgroundColor: '#020617', scale: 2, useCORS: true,
+          ignoreElements: (e) => e.classList && e.classList.contains('toolbar'),
+          x: r.left + window.scrollX - pad, y: r.top + window.scrollY - pad,
+          width: r.width + pad * 2, height: r.height + pad * 2 });
+        if (kind === 'copy') {
+          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+          await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        } else if (kind === 'png') {
+          const link = document.createElement('a');
+          link.download = 'high_level.png';
+          link.href = canvas.toDataURL('image/png');
+          link.click();
+        } else {
+          const { jsPDF } = window.jspdf;
+          const pdf = new jsPDF({ orientation: canvas.width > canvas.height ? 'landscape' : 'portrait',
+                                  unit: 'px', format: [canvas.width, canvas.height], hotfixes: ['px_scaling'] });
+          pdf.addImage(canvas.toDataURL('image/png'), 'PNG', 0, 0, canvas.width, canvas.height);
+          pdf.save('high_level.pdf');
+        }
+        btn.textContent = 'Done';
+      } catch (e) {
+        btn.textContent = 'Failed';
+      }
+      setTimeout(() => btn.textContent = orig, 2000);
+    }
+  </script>
+</body>
+</html>

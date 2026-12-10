@@ -52,3 +52,37 @@ e.g. 130/80).
 Speaker line: *"For blood pressure the model's effect turns positive right
 where the guidelines start calling BP elevated, and climbs fastest through
 stage 1."*
+
+# Architecture slides
+
+Regenerate with `python scripts/architecture_diagrams.py --png` (the PNGs need
+Playwright). The same diagrams, with summary cards underneath, are in
+`docs/architecture/high_level.html` and `docs/architecture/low_level.html`;
+open them in a browser to zoom.
+
+## `architecture_high_level.png` — what talks to what
+
+Online (per patient, in seconds, no database) and offline (training, run once)
+in two bands. Follow the numbers: ① values typed in, or ② read from a lab
+report by Gemini and checked by the user; ③ the app sends one row to the
+chained engine (stage 1: diabetes and kidney; stage 2: heart and BP, which use
+the stage-1 risks); ④ four risks and the 0–100 index go to explainability;
+⑤ the summary, reasons and levers come back; ⑥ the patient sees the Simple
+view first.
+
+Speaker line: *"The heart and blood-pressure models take the diabetes and
+kidney risks as inputs, so the four results are linked the way the diseases
+are."*
+
+## `architecture_low_level.png` — modules and functions
+
+Same flow at the level of files and functions: `get_full_risk_profile()` runs
+stage 1, stage 2, `compute_cri()` and `apply_known_conditions()`;
+`healthy_reference()` builds the comparison person, `factors.explain()` runs
+baseline SHAP against it, `build_summary()` writes the short patient summary.
+The middle row is the files the app reads (models, guideline advice, metrics);
+the bottom band is the training pipeline that writes them.
+
+Speaker line: *"Every reason on the screen is a SHAP value against a healthy
+person of the same age and sex, so the points add up exactly to the
+difference in risk."*

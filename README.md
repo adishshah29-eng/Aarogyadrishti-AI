@@ -76,6 +76,8 @@ Brier baseline = always predicting the average rate; every model beats it. Mean 
 
 **External validation (NHANES 2021–23, people neither model was trained on):** CKD AUC **0.805** (n = 5,658, mean predicted 17.0% vs actual 17.2%); Heart AUC **0.788** (n = 7,772). Heart is a 10-year model scored here against current self-reported heart disease, so only its AUC is comparable. Diabetes and Hypertension train on this cohort, so their honest estimate is the held-out test above.
 
+**Architecture diagrams**: `docs/architecture/high_level.html` and `docs/architecture/low_level.html` (open in a browser), with 16:9 slide images in `reports/slides/architecture_*.png`. Regenerate with `python scripts/architecture_diagrams.py --png`.
+
 **Do the models reason like the guidelines?** `reports/slides/` has two slide figures (`python -m scripts.cutoff_figures`): the diabetes model's sugar effect is flat below 100, starts rising at 100 and climbs steepest through 126 (ADA); the high-BP model's effect turns positive at about 120–125 mmHg and rises fastest through stage 1 (ACC/AHA 2017). No cut-off is programmed in.
 
 CKD with serum creatinine added (a routine kidney blood test) reaches CV AUC **0.828**; the shipped model does not require it.
