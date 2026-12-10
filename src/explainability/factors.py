@@ -15,7 +15,15 @@ What this adds on top of raw SHAP values:
 4. **Clinical context.** Each factor carries the guideline range its value
    falls in (ADA glucose, ACC/AHA 2017 BP, WHO BMI, NCEP lipids, IDF South
    Asian waist).
-5. **No "protective" unhealthy values.** A value outside its healthy range is
+5. **Compared with a healthy person like you.** With a reference row (see
+   src/explainability/reference.py: same age, sex and height, healthy values
+   for everything changeable) the factors add up to (your risk - that healthy
+   person's risk), so age and sex drop out and every point comes from
+   something else. Without one, the comparison is the average survey adult.
+6. **Grouped by what can be done about it**: values you can change, other
+   results (diabetes / kidney likelihood feeding a downstream model), and
+   things you cannot change (age, sex, history).
+7. **No "protective" unhealthy values.** A value outside its healthy range is
    never listed as keeping a risk down. If it happens to pull one estimate
    below average, it is listed separately as "outside the healthy range" so
    the patient is not told that, say, high cholesterol is good for them.
@@ -65,6 +73,22 @@ OPTIONAL_INPUT_OF = {
     'bun': 'bun', 'triglycerides': 'triglycerides', 'bp_history': 'prevalentHyp',
 }
 
+# what can be done about each factor
+CHANGEABLE_FACTORS = {'weight', 'waist', 'blood_pressure', 'glucose', 'cholesterol', 'triglycerides',
+                      'smoking', 'pulse', 'uric_acid', 'bun'}
+LINKED_FACTORS = {'diabetes_risk', 'ckd_risk'}
+FIXED_FACTORS = {'age', 'sex', 'bp_history', 'bp_meds'}
+
+# factor id -> patient keys it is made from (to tell whether it differs from the reference)
+FACTOR_INPUTS = {
+    'age': ['age'], 'sex': ['sex'], 'weight': ['bmi'], 'waist': ['waist_circumference'],
+    'blood_pressure': ['systolic_bp', 'diastolic_bp'], 'glucose': ['glucose'],
+    'cholesterol': ['cholesterol'], 'triglycerides': ['triglycerides'],
+    'smoking': ['smoking', 'cigs_per_day', 'cigsPerDay'], 'pulse': ['resting_pulse', 'heartRate'],
+    'uric_acid': ['uric_acid'], 'bun': ['bun'], 'bp_history': ['prevalentHyp'], 'bp_meds': ['BPMeds'],
+    'diabetes_risk': ['diabetes_risk'], 'ckd_risk': ['ckd_risk'],
+}
+
 
 @functools.lru_cache(maxsize=8)
 def _explainer(model):
@@ -86,10 +110,55 @@ def feature_points(model_data: dict, X_row: pd.DataFrame):
     return points, risk, avg
 
 
-def factor_points(points_by_feature: dict) -> dict:
+def _margin(model, X: pd.DataFrame) -> float:
+    return float(np.ravel(model.predict(X, output_margin=True))[0])
+
+
+def feature_points_vs_reference(model_data: dict, X_row: pd.DataFrame, X_ref: pd.DataFrame):
+    """Per-feature contributions in percentage points, relative to one reference row
+    (baseline Shapley values via interventional TreeSHAP with a single background row).
+    They add up exactly to (risk - reference risk); a feature equal to the reference gets 0.
+    Returns (points_by_feature, risk, reference_risk)."""
+    model, cal = model_data['model'], model_data['calibrator']
+    explainer = shap.TreeExplainer(model, data=X_ref, feature_perturbation='interventional')
+    sv = np.asarray(explainer.shap_values(X_row), dtype=float).reshape(-1)
+    m_x, m_ref = _margin(model, X_row), _margin(model, X_ref)
+    risk, ref_risk = float(apply_platt(cal, m_x)), float(apply_platt(cal, m_ref))
+    gap = m_x - m_ref
+    scale = (risk - ref_risk) / gap if abs(gap) > 1e-12 else 0.0
+    points = {f: float(v) * scale * 100.0 for f, v in zip(X_row.columns, sv)}
+    return points, risk, ref_risk
+
+
+def average_risk(model_data: dict) -> float:
+    """Calibrated risk of the average training row (SHAP's expected value)."""
+    base = float(np.ravel(_explainer(model_data['model']).expected_value)[0])
+    return float(apply_platt(model_data['calibrator'], base))
+
+
+def _differs(factor: str, patient: dict, reference: dict) -> bool:
+    for key in FACTOR_INPUTS.get(factor, []):
+        a, b = patient.get(key), reference.get(key)
+        a_missing = a is None or (isinstance(a, float) and np.isnan(a))
+        b_missing = b is None or (isinstance(b, float) and np.isnan(b))
+        if a_missing != b_missing or (not a_missing and abs(float(a) - float(b)) > 1e-9):
+            return True
+    return False
+
+
+def factor_points(points_by_feature: dict, patient: dict = None, reference: dict = None) -> dict:
+    """Fold model features into patient-facing factors. With a reference, a combined
+    feature (e.g. age x glucose) is credited only to the parts that differ from the
+    reference: for a same-age reference, all of it goes to glucose."""
     out = {}
     for feat, pts in points_by_feature.items():
-        for factor, share in FEATURE_TO_FACTORS.get(feat, [(feat, 1.0)]):
+        shares = FEATURE_TO_FACTORS.get(feat, [(feat, 1.0)])
+        if patient is not None and reference is not None and len(shares) > 1:
+            moved = [(f, s) for f, s in shares if _differs(f, patient, reference)]
+            if moved:
+                total = sum(s for _, s in moved)
+                shares = [(f, s / total) for f, s in moved]
+        for factor, share in shares:
             out[factor] = out.get(factor, 0.0) + pts * share
     return out
 
@@ -204,10 +273,20 @@ def outside_healthy_range(factor: str, p: dict) -> bool:
         return False
 
 
-def explain(model_data: dict, X_row: pd.DataFrame, patient: dict, top_k: int = 4) -> dict:
-    """Everything the dashboard needs to explain one model's prediction."""
-    points, risk, avg = feature_points(model_data, X_row)
-    factors = factor_points(points)
+def explain(model_data: dict, X_row: pd.DataFrame, patient: dict, top_k: int = 4,
+            X_ref: pd.DataFrame = None, reference: dict = None) -> dict:
+    """Everything the dashboard needs to explain one model's prediction.
+
+    With X_ref/reference (a healthy person of the same age and sex) the factors
+    add up to (risk - reference_risk); otherwise to (risk - average)."""
+    if X_ref is not None:
+        points, risk, ref_risk = feature_points_vs_reference(model_data, X_row, X_ref)
+        avg = average_risk(model_data)
+        factors = factor_points(points, patient, reference)
+    else:
+        points, risk, avg = feature_points(model_data, X_row)
+        ref_risk = None
+        factors = factor_points(points)
     skipped = not_provided(patient)
     shown = {f: v for f, v in factors.items() if f not in skipped}
     ranked = sorted(shown.items(), key=lambda kv: abs(kv[1]), reverse=True)
@@ -218,14 +297,25 @@ def explain(model_data: dict, X_row: pd.DataFrame, patient: dict, top_k: int = 4
                  'in_healthy_range': f in RANGED_FACTORS and not outside_healthy_range(f, patient)}
                 for f, v in items]
 
-    below = [kv for kv in ranked if kv[1] <= -0.5]
+    def unhealthy(f):
+        return outside_healthy_range(f, patient)
+
+    big = [kv for kv in ranked if abs(kv[1]) >= 0.5]
+    below = [kv for kv in big if kv[1] < 0]
     return {
         'risk': risk,
         'average': avg,
-        'raising': rows([kv for kv in ranked if kv[1] >= 0.5][:top_k]),
-        'lowering': rows([kv for kv in below if not outside_healthy_range(kv[0], patient)][:top_k]),
+        'reference_risk': ref_risk,
+        'raising': rows([kv for kv in big if kv[1] > 0][:top_k]),
+        'lowering': rows([kv for kv in below if not unhealthy(kv[0])][:top_k]),
         # unhealthy values that still pulled this estimate down: shown with a caveat, never as protective
-        'out_of_range': rows([kv for kv in below if outside_healthy_range(kv[0], patient)][:top_k]),
+        'out_of_range': rows([kv for kv in below if unhealthy(kv[0])][:top_k]),
+        'groups': {
+            'change': rows([kv for kv in big if kv[0] in CHANGEABLE_FACTORS and kv[1] > 0][:top_k]),
+            'helping': rows([kv for kv in below if kv[0] in CHANGEABLE_FACTORS and not unhealthy(kv[0])][:3]),
+            'linked': rows([kv for kv in big if kv[0] in LINKED_FACTORS]),
+            'fixed': rows([kv for kv in big if kv[0] in FIXED_FACTORS]),
+        },
         'not_provided': sorted(FACTOR_LABELS[f] for f in skipped if f in factors),
         'factors': factors,
     }

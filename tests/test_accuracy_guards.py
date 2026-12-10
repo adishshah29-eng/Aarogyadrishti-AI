@@ -9,6 +9,9 @@ Guards for the accuracy fixes, so they cannot silently regress:
   * explanations: factors add up to the shown risk, use real inputs only,
     never blame a field the patient skipped, and never call an unhealthy
     value (high cholesterol, smoking, ...) protective;
+  * explanations against a healthy person of the same age and sex add up to
+    the gap between the two, give age and sex exactly zero, and sort every
+    factor into can change / other results / can't change;
   * established risk factors never lower a model's risk when they rise;
   * demo personas: healthy people get low numbers, high-risk people high ones.
 
@@ -27,7 +30,10 @@ sys.path.insert(0, ROOT)
 
 from src.chaining.cri import get_full_risk_profile  # noqa: E402
 from src.explainability.factors import FACTOR_LABELS, explain, outside_healthy_range  # noqa: E402
+from src.explainability.factors import CHANGEABLE_FACTORS, FIXED_FACTORS, LINKED_FACTORS  # noqa: E402
+from src.explainability.generator import InsightGenerator  # noqa: E402
 from src.explainability.levers import biggest_levers  # noqa: E402
+from src.explainability.reference import healthy_reference  # noqa: E402
 from src.models import ckd_model, diabetes_model, heart_model, hypertension_model  # noqa: E402
 from src.models.upstream import add_upstream_risks  # noqa: E402
 
@@ -149,6 +155,67 @@ def test_risk_factors_never_lower_risk(persona, factor):
     high = get_full_risk_profile(dict(PERSONAS[persona], **hi))
     for key in ("diabetes_risk", "ckd_risk", "heart_risk", "hypertension_risk"):
         assert high[key] >= low[key] - 1e-9, f"{persona}: raising {factor} lowered {key} ({low[key]:.4f} -> {high[key]:.4f})"
+
+
+RISK_KEYS = {"diabetes": "diabetes_risk", "ckd": "ckd_risk", "heart": "heart_risk",
+             "hypertension": "hypertension_risk"}
+
+
+def _reference_explanations(patient):
+    """{model: (explanation vs a healthy same-age, same-sex person, patient profile, reference profile)}"""
+    prof = get_full_risk_profile(patient)
+    ref = healthy_reference(patient)
+    rprof = get_full_risk_profile(ref)
+    pc = dict(patient, diabetes_risk=prof["diabetes_risk"], ckd_risk=prof["ckd_risk"])
+    rc = dict(ref, diabetes_risk=rprof["diabetes_risk"], ckd_risk=rprof["ckd_risk"])
+    out = {}
+    for name, module in MODULES.items():
+        md = module._load_model_data()
+        X = module.design_matrix(pd.DataFrame([pc]), md["fill_values"], md["features"])
+        R = module.design_matrix(pd.DataFrame([rc]), md["fill_values"], md["features"])
+        out[name] = (explain(md, X, pc, X_ref=R, reference=rc), prof, rprof, pc)
+    return out
+
+
+@pytest.mark.parametrize("persona", list(PERSONAS))
+def test_reference_explanations_add_up_and_ignore_age_and_sex(persona):
+    for name, (expl, prof, rprof, pc) in _reference_explanations(PERSONAS[persona]).items():
+        key = RISK_KEYS[name]
+        assert abs(expl["risk"] - prof[key]) < 1e-6, f"{name}: explained risk differs from shown risk"
+        assert abs(expl["reference_risk"] - rprof[key]) < 1e-6, f"{name}: wrong reference risk"
+        gap = (expl["risk"] - expl["reference_risk"]) * 100
+        assert abs(sum(expl["factors"].values()) - gap) < 0.05, f"{name}: factors don't add up to the gap"
+        assert abs(expl["factors"].get("age", 0.0)) < 1e-6, f"{name}: age credited against a same-age reference"
+        assert abs(expl["factors"].get("sex", 0.0)) < 1e-6, f"{name}: sex credited against a same-sex reference"
+        g = expl["groups"]
+        assert all(r["factor"] in CHANGEABLE_FACTORS for r in g["change"] + g["helping"]), name
+        assert all(r["factor"] in LINKED_FACTORS for r in g["linked"]), name
+        assert all(r["factor"] in FIXED_FACTORS for r in g["fixed"]), name
+        assert all(r["points"] > 0 for r in g["change"]) and all(r["points"] < 0 for r in g["helping"]), name
+        assert not [r for r in g["helping"] if outside_healthy_range(r["factor"], pc)], name
+
+
+def test_healthy_reference_keeps_who_you_are_and_what_you_skipped():
+    p = PERSONAS["healthy_middle_aged_man"]          # waist given; triglycerides and uric acid skipped
+    ref = healthy_reference(p)
+    assert (ref["age"], ref["sex"], ref["height"]) == (p["age"], p["sex"], p["height"])
+    assert ref["glucose"] == 90.0 and ref["waist_circumference"] == 80.0 and ref["smoking"] == 0.0
+    assert "triglycerides" not in ref and "uric_acid" not in ref
+
+
+def test_the_healthy_reference_explains_to_nothing():
+    ref = healthy_reference(PERSONAS["high_risk_smoker"])
+    for name, (expl, *_rest) in _reference_explanations(ref).items():
+        assert all(abs(v) < 1e-6 for v in expl["factors"].values()), (name, expl["factors"])
+
+
+def test_high_risk_card_leads_with_what_can_change():
+    expl = _reference_explanations(PERSONAS["high_risk_smoker"])
+    assert expl["diabetes"][0]["groups"]["change"][0]["factor"] == "glucose"
+    assert {"smoking", "cholesterol"} <= {r["factor"] for r in expl["heart"][0]["groups"]["change"]}
+    html = InsightGenerator().render(expl["diabetes"][0], reference_label="a healthy 62-year-old man")
+    assert "What you can change" in html and "What you can't change" in html
+    assert "A healthy 62-year-old man" in html
 
 
 # ── Demo personas ──────────────────────────────────────────────────────────────

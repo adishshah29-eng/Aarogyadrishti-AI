@@ -15,6 +15,7 @@ from src.chaining.cri import get_full_risk_profile, compute_cri
 from src.explainability.factors import explain
 from src.explainability.generator import InsightGenerator
 from src.explainability.levers import biggest_levers
+from src.explainability.reference import describe_reference, healthy_reference
 from src.schema import range_warnings
 from src.dashboard.report_panel import (render_report_panel, render_sidebar_key,
                                         source_badge, clear_report)
@@ -1255,15 +1256,22 @@ else:
             st.error("Something went wrong while scoring these values. Please check the inputs and try again.")
             st.stop()
 
-        # Explanations: SHAP per model, folded into real inputs, in percentage points.
+        # Explanations: SHAP per model against a healthy person of the same age and sex,
+        # folded into real inputs, in percentage points.
         chained_patient = dict(patient_data, diabetes_risk=profile['diabetes_risk'], ckd_risk=profile['ckd_risk'])
+        reference_label = describe_reference(patient_data)
         explanations = {}
         try:
+            reference = healthy_reference(patient_data)
+            ref_profile = get_full_risk_profile(reference)
+            chained_reference = dict(reference, diabetes_risk=ref_profile['diabetes_risk'],
+                                     ckd_risk=ref_profile['ckd_risk'])
             for name, meta in DISEASE_META.items():
                 module = meta['module']
                 md = module._load_model_data()
                 X = module.design_matrix(pd.DataFrame([chained_patient]), md['fill_values'], md['features'])
-                explanations[name] = explain(md, X, chained_patient)
+                X_ref = module.design_matrix(pd.DataFrame([chained_reference]), md['fill_values'], md['features'])
+                explanations[name] = explain(md, X, chained_patient, X_ref=X_ref, reference=chained_reference)
         except Exception:
             logging.getLogger(__name__).exception("Explanation failed")
             explanations = {}
@@ -1364,7 +1372,7 @@ else:
     st.markdown("""
     <div class="sec-head">
       <div class="sec-head-title">Why these numbers?</div>
-      <div class="sec-head-sub">How much each of your values moved each result, compared with a typical adult</div>
+      <div class="sec-head-sub">Each result compared with a healthy person of your age and sex, split into what you can and can't change</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -1376,7 +1384,8 @@ else:
                 if name == "Hypertension" and known_htn:
                     body = "Already diagnosed — see your doctor's plan for blood-pressure control."
                 else:
-                    body = insight_generator.render(explanations[name], unit_label=meta['unit'])
+                    body = insight_generator.render(explanations[name], unit_label=meta['unit'],
+                                                    reference_label=reference_label)
                 st.markdown(f"""
                 <div class="insight-card" style="margin-bottom:12px;">
                   <p><strong style="color:var(--teal-600)">{name}</strong><br>{body}</p>
