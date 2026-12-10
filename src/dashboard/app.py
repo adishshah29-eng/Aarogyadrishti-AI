@@ -15,7 +15,8 @@ from src.chaining.cri import get_full_risk_profile, compute_cri
 from src.explainability.factors import explain
 from src.explainability.generator import InsightGenerator
 from src.explainability.levers import biggest_levers
-from src.explainability.reference import describe_reference, healthy_reference
+from src.explainability.reference import REFERENCE_SUMMARY, describe_reference, healthy_reference
+from src.explainability.summary import build_summary
 from src.schema import range_warnings
 from src.dashboard.report_panel import (render_report_panel, render_sidebar_key,
                                         source_badge, clear_report)
@@ -437,6 +438,50 @@ html, body, [class*="css"] {
   color: var(--text-muted) !important;
   margin: 0 !important;
 }
+
+/* ── Patient summary ── */
+.sum-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-sm);
+  padding: 20px 24px;
+  margin-bottom: 12px;
+}
+.sum-head {
+  font-family: var(--font-head) !important;
+  font-size: 1.35rem !important;
+  font-weight: 800 !important;
+  line-height: 1.3 !important;
+  margin: 0 0 12px !important;
+}
+.sum-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.sum-chip {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid;
+  font-family: var(--font-body);
+  font-size: 0.82rem;
+}
+.sum-row { display: flex; gap: 12px; margin-top: 8px; align-items: baseline; }
+.sum-label {
+  flex: 0 0 88px;
+  font-family: var(--font-head);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+.sum-text, .sum-steps li {
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+.sum-steps { margin: 0; padding-left: 18px; }
+.sum-steps li { margin-bottom: 4px; }
 
 /* ── Insight card ── */
 .insight-card {
@@ -1287,35 +1332,60 @@ else:
     cri_props = _risk_props(cri_pct)
 
     # ════════════════════════════════════
-    # 1. CRI SECTION
+    # 1. SUMMARY + OVERALL INDEX
     # ════════════════════════════════════
-    gauge_col, info_col = st.columns([1, 1.5], gap="large")
-    with gauge_col:
-        st.plotly_chart(make_gauge(cri_pct, cri_props['color']), use_container_width=True)
-    with info_col:
-        desc = {
-            "Low":      "Your overall burden across the four conditions is low. Keep up routine checkups.",
-            "Medium":   "Some risk factors are present. The changes listed below would make the biggest difference.",
-            "High":     "Several risks are elevated together. Please discuss these results with a doctor soon.",
-            "Critical": "Several risks are high together. Please see a doctor for proper tests and a plan.",
-        }[cri_props['label']]
+    # Simple view (default): the summary and the overall index only, for a patient in a hurry.
+    # Doctor view: everything below as well.
+    st.session_state.setdefault('result_view', 'Simple view')
+    _, view_col = st.columns([3, 1.2])
+    with view_col:
+        st.radio("View", ["Simple view", "Doctor view"], key="result_view", horizontal=True,
+                 label_visibility="collapsed")
+    doctor_view = st.session_state['result_view'] == 'Doctor view'
+
+    summary = build_summary(pcts, patient_data, explanations, levers, known_hypertension=known_htn)
+    head_color = _risk_props({'Low': 0, 'Medium': 30, 'High': 60, 'Critical': 90}[summary['level']])['color']
+
+    def _chip(c):
+        if c['pct'] is None:
+            return (f"<span class='sum-chip' style='background:#FFFBEB;border-color:#FCD34D;color:#92400E'>"
+                    f"{c['name']} <strong>known</strong></span>")
+        rp = _risk_props(c['pct'])
+        value = "&lt;1%" if c['pct'] < 1 else f"{c['pct']:.0f}%"
+        return (f"<span class='sum-chip' style='background:{rp['bg']};border-color:{rp['border']};"
+                f"color:{rp['color']}'>{c['name']} <strong>{value}</strong></span>")
+
+    steps_html = "".join(f"<li>{s}</li>" for s in summary['steps'])
+    sum_col, gauge_col = st.columns([1.6, 1], gap="large")
+    with sum_col:
         st.markdown(f"""
-        <div class="cri-wrap" style="border-top: 3px solid {cri_props['color']}">
-          <div>
-            <div class="cri-label">Comorbidity Risk Index</div>
-            <div class="cri-number" style="color:{cri_props['color']}">{cri_pct}</div>
-            <div style="margin-top: 10px">
-              <span class="status-badge"
-                style="background:{cri_props['bg']};border-color:{cri_props['border']};color:{cri_props['color']}">
-                <span class="status-dot" style="background:{cri_props['dot']}"></span>
-                {cri_props['label']}
-              </span>
-            </div>
-            <div class="cri-desc">{desc} The index (0–100) is a weighted summary of the four
-            results below, not a probability.</div>
-          </div>
+        <div class="sum-card" style="border-left:4px solid {head_color}">
+          <div class="sum-head" style="color:{head_color}">{summary['headline']}</div>
+          <div class="sum-chips">{''.join(_chip(c) for c in summary['conditions'])}</div>
+          <div class="sum-row"><div class="sum-label">Why</div><div class="sum-text">{summary['reasons_text']}</div></div>
+          <div class="sum-row"><div class="sum-label">What to do</div><ol class="sum-steps">{steps_html}</ol></div>
         </div>
         """, unsafe_allow_html=True)
+    with gauge_col:
+        st.plotly_chart(make_gauge(cri_pct, cri_props['color']), use_container_width=True)
+        st.markdown(f"""
+        <div style="text-align:center">
+          <div class="cri-label">Comorbidity Risk Index</div>
+          <span class="status-badge"
+            style="background:{cri_props['bg']};border-color:{cri_props['border']};color:{cri_props['color']}">
+            <span class="status-dot" style="background:{cri_props['dot']}"></span>{cri_props['label']}
+          </span>
+          <div class="cri-desc" style="margin:8px auto 0 !important">One 0–100 score for all four conditions
+          together (a weighted summary, not a probability).</div>
+        </div>
+        """, unsafe_allow_html=True)
+
+    if not doctor_view:
+        def _show_details():
+            st.session_state['result_view'] = 'Doctor view'
+        st.button("Show the reasons and all details →", on_click=_show_details)
+        st.caption("For doctors: each result explained, the values used, model accuracy and a what-if simulator.")
+        st.stop()
 
     st.markdown("<div style='height:4px'></div>", unsafe_allow_html=True)
 
@@ -1369,10 +1439,11 @@ else:
     # ════════════════════════════════════
     # 3. WHY — EXPLANATIONS
     # ════════════════════════════════════
-    st.markdown("""
+    st.markdown(f"""
     <div class="sec-head">
       <div class="sec-head-title">Why these numbers?</div>
-      <div class="sec-head-sub">Each result compared with a healthy person of your age and sex, split into what you can and can't change</div>
+      <div class="sec-head-sub">Each result compared with a healthy person of your age and sex
+      ({REFERENCE_SUMMARY}), split into what you can and can't change</div>
     </div>
     """, unsafe_allow_html=True)
 
@@ -1385,7 +1456,8 @@ else:
                     body = "Already diagnosed — see your doctor's plan for blood-pressure control."
                 else:
                     body = insight_generator.render(explanations[name], unit_label=meta['unit'],
-                                                    reference_label=reference_label)
+                                                    reference_label=reference_label, show_advice=False,
+                                                    define_reference=False)
                 st.markdown(f"""
                 <div class="insight-card" style="margin-bottom:12px;">
                   <p><strong style="color:var(--teal-600)">{name}</strong><br>{body}</p>

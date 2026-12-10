@@ -32,6 +32,7 @@ We measure the chaining effect on the deployed models and report it as it is:
 - **Lab-report reading**: An optional upload on wizard Step 1. A PDF, photo, or Word file is read in memory and used to pre-fill the form. The file is not saved. The consent line does not name the reading service.
 
 ### Features
+* **Simple view first**: the results open on a short patient summary: one headline, the four results as coloured chips, the top three reasons ("Blood sugar 168 (diabetes range) · Blood pressure 158/96 (high) · Smoking") and at most three steps (when to see a doctor, which test to ask for, the single change that helps most). It is written by fixed rules from the model outputs (`src/explainability/summary.py`), not by a language model. **Doctor view** adds the per-condition explanations, the values used, model evidence and the what-if simulator; advice is given once, in the summary, not repeated on every card.
 * **Checkup-Safe Inference**: The required inputs are a routine checkup: age, sex, height and weight, blood pressure, fasting glucose, total cholesterol and smoking. Waist, resting pulse, triglycerides, uric acid and BUN are optional and start as "I don't know"; adding them makes the estimate more specific.
 * **What-If Simulator**: Clinicians can adjust modifiable factors (e.g., BMI, Glucose) and observe real-time impacts on the Comorbidity Risk Index.
 * **Clinical Guardrails**: Built-in input validation prevents physiologically impossible data points (e.g., Systolic BP < Diastolic BP).

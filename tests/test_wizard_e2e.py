@@ -114,8 +114,20 @@ def test_full_wizard_flow_reaches_results_without_error(streamlit_url):
             for keyword in ("Traceback", "AttributeError", "KeyError", "NameError", "TypeError"):
                 assert keyword not in content, f"'{keyword}' found on results page — wizard crashed"
 
+            # Simple view (default): the short summary and the overall index only.
             assert "Comorbidity Risk Index" in content
-            assert "Diabetes" in content and "Hypertension" in content
+            assert "Diabetes" in content and "High blood pressure" in content
+            assert "What to do" in content
+            assert "Why these numbers?" not in content
+
+            # Doctor view: the full explanation, values used and evidence.
+            page.get_by_role("button", name="Show the reasons and all details →").click()
+            page.wait_for_timeout(6000)
+            content = page.content()
+            for keyword in ("Traceback", "AttributeError", "KeyError", "NameError", "TypeError"):
+                assert keyword not in content, f"'{keyword}' found in the doctor view"
+            assert "Why these numbers?" in content and "Hypertension" in content
+            assert "Values used" in content
         finally:
             browser.close()
 
@@ -149,7 +161,7 @@ def test_report_upload_fills_wizard_and_lists_whats_missing(streamlit_url_fake_r
             assert "Found <strong>7 of 13</strong>" in content
             assert "Still needed for a prediction" in content
             assert "Systolic BP" in content and "Height" in content
-            assert "will use a population average" in content
+            assert "can work without it" in content
             page.screenshot(path=str(tmp_path / "review.png"), full_page=True)
 
             page.get_by_role("button", name="Use these values →").click()

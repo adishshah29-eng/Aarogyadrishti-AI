@@ -20,8 +20,9 @@ class InsightGenerator:
         with open(config_path, "r", encoding="utf-8") as f:
             self.features = (yaml.safe_load(f) or {}).get("features", {})
 
-    def _rows(self, rows, direction: str = None) -> str:
-        """direction 'raising' / 'lowering', or None to decide per row from its sign."""
+    def _rows(self, rows, direction: str = None, show_advice: bool = True) -> str:
+        """direction 'raising' / 'lowering', or None to decide per row from its sign.
+        show_advice=False leaves out the per-factor advice (the dashboard gives its advice once, in the summary)."""
         items = []
         for r in rows:
             d = direction or ('raising' if r['points'] > 0 else 'lowering')
@@ -30,12 +31,16 @@ class InsightGenerator:
             if d == 'raising' and r.get('in_healthy_range'):
                 # a normal value can still sit a little above the comparison; don't give advice meant for high values
                 advice = "Within the healthy range, so no action is needed for this value; it only nudges this estimate up."
+                if not show_advice:
+                    advice = "Within the healthy range; no action needed."
+            elif not show_advice:
+                advice = ""
             sign = "+" if r['points'] >= 0 else "−"
             note = f" <span style='color:#64748B'>{html.escape(r['note'])}</span>" if r['note'] else ""
             items.append(
                 f"<li style='margin-bottom:6px'><strong>{html.escape(r['label'])}</strong> "
                 f"<span style='color:{color};font-weight:700'>{sign}{abs(r['points']):.1f} pts</span>."
-                f"{note}<br><span>{html.escape(advice)}</span></li>")
+                f"{note}" + (f"<br><span>{html.escape(advice)}</span>" if advice else "") + "</li>")
         return "<ul style='margin:4px 0 0 0;padding-left:18px'>" + "".join(items) + "</ul>"
 
     @staticmethod
@@ -43,12 +48,16 @@ class InsightGenerator:
         style = f" style='color:{color}'" if color else ""
         return f"<div style='margin-top:10px'><strong{style}>{text}</strong></div>"
 
-    def render(self, expl: dict, unit_label: str = "likelihood", reference_label: str = None) -> str:
+    def render(self, expl: dict, unit_label: str = "likelihood", reference_label: str = None,
+               show_advice: bool = True, define_reference: bool = True) -> str:
+        """define_reference=False leaves out the healthy reference's values (sugar 90, BP 115/75, ...)
+        when the page states them once for all the cards."""
         risk, avg, ref = expl['risk'] * 100, expl['average'] * 100, expl.get('reference_risk')
         if ref is not None:
             who = html.escape(reference_label or "a healthy person of your age and sex")
             parts = [
-                f"<div style='margin-bottom:4px'>{who[0].upper() + who[1:]} ({REFERENCE_SUMMARY}): "
+                f"<div style='margin-bottom:4px'>{who[0].upper() + who[1:]}"
+                f"{f' ({REFERENCE_SUMMARY})' if define_reference else ''}: "
                 f"<strong>{ref * 100:.1f}%</strong> &nbsp;→&nbsp; your {unit_label}: <strong>{risk:.1f}%</strong>.</div>"
                 f"<div style='color:#64748B;font-size:0.8rem'>The points below explain that difference. "
                 f"For context, the average adult in the survey data: {avg:.1f}%.</div>"
@@ -66,7 +75,7 @@ class InsightGenerator:
                                         'linked': [], 'fixed': []}
         parts.append(self._heading("What you can change"))
         if groups['change']:
-            parts.append(self._rows(groups['change'], 'raising'))
+            parts.append(self._rows(groups['change'], 'raising', show_advice))
         elif any(r['points'] > 0 for r in groups['linked']):
             parts.append("<div>None of your values pushes this up directly; the difference comes through "
                          "your diabetes and kidney results below, which depend on values such as blood sugar, "
@@ -75,11 +84,11 @@ class InsightGenerator:
             parts.append("<div>None of the values you can change is pushing this up by a meaningful amount.</div>")
         if groups['helping']:
             parts.append(self._heading("Already helping:", 'var(--teal-600)'))
-            parts.append(self._rows(groups['helping'], 'lowering'))
+            parts.append(self._rows(groups['helping'], 'lowering', show_advice))
 
         if groups['linked']:
             parts.append(self._heading("Through your other results"))
-            parts.append(self._rows(groups['linked']))
+            parts.append(self._rows(groups['linked'], show_advice=show_advice))
 
         if who is not None or groups['fixed']:
             parts.append(self._heading("What you can't change"))
@@ -87,7 +96,7 @@ class InsightGenerator:
                 parts.append(f"<div>Your age and sex: {who} has <strong>{ref * 100:.1f}%</strong>. "
                              f"That part comes from age and sex alone.</div>")
             if groups['fixed']:
-                parts.append(self._rows(groups['fixed']))
+                parts.append(self._rows(groups['fixed'], show_advice=show_advice))
 
         if expl.get('out_of_range'):
             items = "; ".join(f"{html.escape(r['label'])} ({html.escape(r['note'])})" if r['note']
