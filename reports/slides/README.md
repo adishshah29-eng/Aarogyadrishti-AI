@@ -86,3 +86,27 @@ the bottom band is the training pipeline that writes them.
 Speaker line: *"Every reason on the screen is a SHAP value against a healthy
 person of the same age and sex, so the points add up exactly to the
 difference in risk."*
+
+# Demo slides
+
+Made by `python scripts/demo_samples.py --render`, with the full demo script in
+`demo/README.md`.
+
+## `demo_patients.png` — seven sample patients
+
+Fictional patients A–G, from healthy to critical, with what the app shows for
+each (checked by typing each one into the running app). Use it as the slide
+before the live demo, then type in A, G, C and E.
+
+## `risk_bands_check.png` — when the app says "High", is it high?
+
+Real people from the locked 20% test split (models retrained on the other
+80%), grouped by the band the app put them in, with the share who really had
+the condition. Diabetes: 98% of the people it called Critical had diabetes;
+8% of those it called Low did.
+
+Speaker line: *"When the app says 60%, about 60 in 100 such people really have
+it. That is what calibrated means."* Be ready for the high-BP false-alarm
+number: its label is "ever told by a doctor", and many flagged people already
+measured 140/90 or more.
+

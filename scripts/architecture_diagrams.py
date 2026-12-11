@@ -299,7 +299,7 @@ def low_level() -> Diagram:
            "3 smoking, BP history, BP medicine"], title_size=12, line_size=10)
     d.box(35, 380, 270, 95, "frontend", "check and encode",
           ["schema.range_warnings(): flags", "  impossible values",
-           "encode_inputs(): one-row table,", "  unknown values stay NaN"], title_size=12, line_size=10)
+           "schema.encode_inputs(): one-row table,", "  unknown values stay NaN"], title_size=12, line_size=10)
 
     # ── scoring column ──
     d.box(355, 60, 330, 432, "service", "cri.get_full_risk_profile()", container=True)

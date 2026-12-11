@@ -1,0 +1,33 @@
+model,source,person,age,sex,bmi,systolic,diastolic,glucose,cholesterol,smoker,bun,uric_acid,actually_had_it,predicted_pct,band
+Diabetes,NHANES 2021-23,nhanes21_130845,72,M,28.8,148.0,80.0,141.0,235.0,no,,3.3,yes,86.9,Critical
+Diabetes,NHANES 2021-23,nhanes21_132154,35,M,35.7,142.0,94.0,,244.0,yes,,3.3,yes,25.9,Medium
+Diabetes,NHANES 2021-23,nhanes21_137409,41,F,33.0,102.0,69.0,120.0,239.0,no,,5.7,yes,5.5,Low
+Diabetes,NHANES 2021-23,nhanes21_140336,41,F,27.3,109.0,65.0,100.0,,no,,,yes,1.6,Low
+Diabetes,NHANES 2021-23,nhanes21_135031,24,F,,,,,,no,,,no,1.9,Low
+Diabetes,NHANES 2021-23,nhanes21_135236,57,F,28.7,121.0,66.0,92.0,190.0,no,,,no,2.8,Low
+Diabetes,NHANES 2021-23,nhanes21_138238,62,F,29.0,116.0,71.0,,,yes,,,no,17.6,Low
+Diabetes,NHANES 2021-23,nhanes21_140394,33,F,,,,,,no,,,no,2.0,Low
+Kidney disease,NHANES 2017-18,nhanes_94964,48,M,29.4,109.0,53.0,,167.0,yes,13.0,4.9,yes,5.5,Low
+Kidney disease,NHANES 2017-18,nhanes_98833,75,F,25.9,131.0,12.0,,158.0,no,12.0,5.8,yes,19.8,Low
+Kidney disease,NHANES 2017-18,nhanes_99522,68,M,42.4,134.0,87.0,,218.0,no,16.0,8.5,yes,41.4,Medium
+Kidney disease,NHANES 2017-18,nhanes_101274,65,F,25.9,110.0,72.0,106.0,118.0,no,20.0,5.8,yes,17.4,Low
+Kidney disease,NHANES 2017-18,nhanes_96272,29,M,25.5,133.0,79.0,,233.0,no,16.0,7.2,no,15.9,Low
+Kidney disease,NHANES 2017-18,nhanes_100461,19,F,20.6,109.0,58.0,,198.0,no,7.0,3.9,no,5.0,Low
+Kidney disease,NHANES 2017-18,nhanes_102298,19,F,20.8,105.0,61.0,,165.0,no,10.0,5.1,no,6.2,Low
+Kidney disease,NHANES 2017-18,nhanes_102668,39,F,17.7,91.0,60.0,,175.0,yes,9.0,3.3,no,5.1,Low
+Heart disease (10 yrs),Framingham,fram_270,54,F,29.1,139.0,98.0,73.0,273.0,no,,,yes,13.0,Low
+Heart disease (10 yrs),Framingham,fram_2007,64,M,25.3,191.0,81.0,78.0,266.0,yes,,,yes,51.4,High
+Heart disease (10 yrs),Framingham,fram_2706,67,F,27.6,144.0,85.0,75.0,228.0,no,,,yes,32.5,Medium
+Heart disease (10 yrs),Framingham,fram_3532,44,M,28.9,164.0,119.0,72.0,352.0,yes,,,yes,22.9,Low
+Heart disease (10 yrs),Framingham,fram_748,42,M,26.1,142.0,90.0,82.0,249.0,no,,,no,7.0,Low
+Heart disease (10 yrs),Framingham,fram_777,41,F,20.2,123.0,70.0,,239.0,no,,,no,4.4,Low
+Heart disease (10 yrs),Framingham,fram_1268,61,M,28.9,160.0,96.0,223.0,218.0,no,,,no,47.2,Medium
+Heart disease (10 yrs),Framingham,fram_1456,65,F,19.8,119.0,76.0,156.0,246.0,no,,,no,42.6,Medium
+High blood pressure,NHANES 2021-23,nhanes21_ht_131426,60,F,25.8,144.0,78.0,,204.0,no,14.0,4.0,yes,52.9,High
+High blood pressure,NHANES 2021-23,nhanes21_ht_133582,75,M,32.5,137.0,82.0,133.0,128.0,no,23.0,5.8,yes,73.7,High
+High blood pressure,NHANES 2021-23,nhanes21_ht_135396,65,M,26.7,114.0,63.0,131.0,162.0,yes,15.0,6.3,yes,54.2,High
+High blood pressure,NHANES 2021-23,nhanes21_ht_138153,66,F,19.0,127.0,80.0,,261.0,no,13.0,4.3,yes,22.8,Low
+High blood pressure,NHANES 2021-23,nhanes21_ht_132579,43,F,38.5,117.0,87.0,,237.0,no,,,no,39.6,Medium
+High blood pressure,NHANES 2021-23,nhanes21_ht_135154,25,F,,,,,,no,,,no,6.9,Low
+High blood pressure,NHANES 2021-23,nhanes21_ht_136191,69,F,27.1,145.0,85.0,,,no,,,no,66.8,High
+High blood pressure,NHANES 2021-23,nhanes21_ht_142183,43,F,,,,,,no,,,no,24.4,Low

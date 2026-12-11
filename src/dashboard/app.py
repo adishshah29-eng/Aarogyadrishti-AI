@@ -17,7 +17,7 @@ from src.explainability.generator import InsightGenerator
 from src.explainability.levers import biggest_levers
 from src.explainability.reference import REFERENCE_SUMMARY, describe_reference, healthy_reference
 from src.explainability.summary import build_summary
-from src.schema import range_warnings
+from src.schema import encode_inputs, range_warnings
 from src.dashboard.report_panel import (render_report_panel, render_sidebar_key,
                                         source_badge, clear_report)
 from src.models import diabetes_model, ckd_model, heart_model, hypertension_model
@@ -766,54 +766,6 @@ def _risk_props(pct: float):
         return {'color': '#EA580C', 'bg': '#FFF7ED', 'border': '#FED7AA', 'label': 'High',     'dot': '#EA580C'}
     else:
         return {'color': '#DC2626', 'bg': '#FEF2F2', 'border': '#FECACA', 'label': 'Critical', 'dot': '#DC2626'}
-
-def encode_inputs(age, sex, bmi, sbp, dbp, glucose, chol, smoking,
-                   height=None, waist_circumference=None, resting_pulse=None,
-                   uric_acid=None, bun=None, triglycerides=None,
-                   cigs_per_day=0.0, prevalent_hyp=None, bp_meds=None):
-    # All numeric features are in the canonical units declared in src/schema.py
-    # (glucose & cholesterol in mg/dL — every dataset is cleaned to these units).
-    # Smoking is encoded as binary because every model was trained on a binary
-    # smoke flag (0/1); offering an intermediate value would feed the tree a
-    # value it never saw at training time. (alcohol/physical_activity were
-    # dropped project-wide: no NHANES module for either is available in this
-    # environment, so no shipped model consumes them any more — see
-    # scripts/build_hypertension_nhanes.py.)
-    #
-    # Optional fields (waist, pulse, uric acid, BUN, triglycerides, height,
-    # hypertension history, BP meds) are left OUT of the dict entirely when
-    # the patient doesn't know them — every model imputes a missing feature
-    # with its own training median, exactly like a real partial checkup.
-    d = {
-        'age':               float(age),
-        'sex':               1.0 if sex == "Male" else 0.0,
-        'bmi':               float(bmi),
-        'systolic_bp':       float(sbp),
-        'diastolic_bp':      float(dbp),
-        'glucose':           float(glucose),
-        'cholesterol':       float(chol),
-        'smoking':           {'Never': 0.0, 'Former': 0.0, 'Current': 1.0}[smoking],
-    }
-    if height is not None:
-        d['height'] = float(height)
-    if waist_circumference is not None:
-        d['waist_circumference'] = float(waist_circumference)
-    if resting_pulse is not None:
-        d['resting_pulse'] = float(resting_pulse)
-        d['heartRate'] = float(resting_pulse)  # Framingham (heart model) naming
-    if uric_acid is not None:
-        d['uric_acid'] = float(uric_acid)
-    if bun is not None:
-        d['bun'] = float(bun)
-    if triglycerides is not None:
-        d['triglycerides'] = float(triglycerides)
-    d['cigs_per_day'] = float(cigs_per_day)
-    d['cigsPerDay'] = float(cigs_per_day)      # Framingham (heart model) naming
-    if prevalent_hyp is not None:
-        d['prevalentHyp'] = float(prevalent_hyp)
-    if bp_meds is not None:
-        d['BPMeds'] = float(bp_meds)
-    return d
 
 def validate_inputs(age, bmi, sbp, dbp, glucose, chol, **optional):
     """Return (field, message) clinical-range warnings, driven by the canonical
