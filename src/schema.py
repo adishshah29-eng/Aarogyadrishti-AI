@@ -85,3 +85,49 @@ def range_warnings(values: dict) -> list:
     if sbp is not None and dbp is not None and sbp <= dbp:
         warnings.append(("BP relationship", f"Systolic BP ({sbp}) must be greater than Diastolic BP ({dbp})."))
     return warnings
+
+
+def encode_inputs(age, sex, bmi, sbp, dbp, glucose, chol, smoking,
+                   height=None, waist_circumference=None, resting_pulse=None,
+                   uric_acid=None, bun=None, triglycerides=None,
+                   cigs_per_day=0.0, prevalent_hyp=None, bp_meds=None):
+    """One wizard answer set -> the patient dict every model reads.
+
+    Numbers are in the canonical units above (glucose and cholesterol in
+    mg/dL). Smoking is 0/1 because every model was trained on a binary flag;
+    "Former" counts as 0. Optional values the patient doesn't know are left
+    out of the dict: the models then see a blank (NaN) and route it the way
+    they learned from survey rows where that test wasn't done. A typical
+    (median) value is filled in only for inputs that were almost never blank
+    in a model's training data (src/models/common.fill_values_for).
+    """
+    d = {
+        'age':               float(age),
+        'sex':               1.0 if sex == "Male" else 0.0,
+        'bmi':               float(bmi),
+        'systolic_bp':       float(sbp),
+        'diastolic_bp':      float(dbp),
+        'glucose':           float(glucose),
+        'cholesterol':       float(chol),
+        'smoking':           {'Never': 0.0, 'Former': 0.0, 'Current': 1.0}[smoking],
+    }
+    if height is not None:
+        d['height'] = float(height)
+    if waist_circumference is not None:
+        d['waist_circumference'] = float(waist_circumference)
+    if resting_pulse is not None:
+        d['resting_pulse'] = float(resting_pulse)
+        d['heartRate'] = float(resting_pulse)  # Framingham (heart model) naming
+    if uric_acid is not None:
+        d['uric_acid'] = float(uric_acid)
+    if bun is not None:
+        d['bun'] = float(bun)
+    if triglycerides is not None:
+        d['triglycerides'] = float(triglycerides)
+    d['cigs_per_day'] = float(cigs_per_day)
+    d['cigsPerDay'] = float(cigs_per_day)      # Framingham (heart model) naming
+    if prevalent_hyp is not None:
+        d['prevalentHyp'] = float(prevalent_hyp)
+    if bp_meds is not None:
+        d['BPMeds'] = float(bp_meds)
+    return d

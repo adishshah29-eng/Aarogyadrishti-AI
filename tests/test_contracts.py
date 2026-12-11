@@ -66,15 +66,19 @@ def test_inference_inputs_within_training_ranges():
     assert not problems, "Input scale mismatch:\n  " + "\n  ".join(problems)
 
 
-def test_cholesterol_moves_hypertension_score():
-    """Cholesterol must actually influence the hypertension prediction across the
-    clinical range (regression guard for the 'frozen cholesterol' bug)."""
-    from src.models.hypertension_model import predict_risk as ht
-    scores = []
-    for chol in (160.0, 220.0, 300.0):
-        d = dict(PATIENT, cholesterol=chol)
-        scores.append(ht(add_upstream_risks(pd.DataFrame([d]))))
-    assert max(scores) - min(scores) > 0.02, f"cholesterol inert: {scores}"
+def test_cholesterol_reaches_the_models_in_the_right_direction():
+    """Cholesterol must actually influence the profile across the clinical range
+    (regression guard for the 'frozen cholesterol' units bug), and a higher value
+    must never lower any risk. Hypertension may legitimately stay flat: under its
+    non-decreasing constraint the NHANES data show no positive cholesterol effect
+    (treated patients have lower cholesterol), and the units are covered by
+    test_inference_inputs_within_training_ranges above."""
+    profiles = [get_full_risk_profile(dict(PATIENT, cholesterol=c)) for c in (160.0, 220.0, 300.0)]
+    heart = [p["heart_risk"] for p in profiles]
+    assert heart[-1] - heart[0] > 0.02, f"cholesterol inert for heart: {heart}"
+    for key in ("diabetes_risk", "ckd_risk", "heart_risk", "hypertension_risk"):
+        vals = [p[key] for p in profiles]
+        assert vals == sorted(vals), f"higher cholesterol lowered {key}: {vals}"
 
 
 # ── H1: no dead inputs — every feature collected must reach at least one model ──

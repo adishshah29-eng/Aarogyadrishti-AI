@@ -1,57 +1,64 @@
 """
-Diabetes risk model (upstream).
+Diabetes model (upstream).
 
-Training cohort: NHANES 2021-2023 (7,912 adults, both sexes, ~15.5% positive),
-built by ``scripts/build_diabetes_nhanes.py``.  This replaces the synthetic
-Kaggle 100k dataset whose glucose column contained only 18 discrete values,
-producing non-monotonic tree artifacts (e.g. glucose=158 predicting 4% risk).
-NHANES glucose has 198 unique real clinical measurements.
+What it predicts: the likelihood that a person **currently has diabetes**
+(HbA1c >= 6.5% or a doctor diagnosis) — a cross-sectional label, not a
+future-onset forecast.
 
-Checkup-safe feature set (16 features): the original 8 (age, sex, bmi,
-systolic_bp, diastolic_bp, glucose, cholesterol, smoking) plus 5 additional
-NHANES measurements (waist_circumference, resting_pulse, uric_acid,
-cigs_per_day, triglycerides — triglycerides added as a core metabolic-
-syndrome/insulin-resistance marker) and 3 engineered features
-(pulse_pressure, age_glucose_interaction, lipid_interaction — the last
-picked by SHAP interaction-value analysis rather than by hand, see
-scripts/analyze_shap_interactions.py) — see
-src/models/feature_engineering.py.
+Training cohort: NHANES 2021-2023 (7,912 real adults, both sexes, ~15.5%
+positive), built by ``scripts/build_diabetes_nhanes.py``. No synthetic rows:
+the model trains at the real disease rate and is then calibrated, so a
+predicted 20% means roughly 20 in 100 similar people have diabetes.
 
-Monotonic constraints enforce clinically correct feature directions:
-age, bmi, systolic_bp, glucose, waist_circumference, resting_pulse,
-uric_acid, cigs_per_day, triglycerides, pulse_pressure,
-age_glucose_interaction, lipid_interaction are all +1 (higher always
-increases predicted risk).  sex, diastolic_bp, cholesterol, smoking are
-unconstrained (0) because their relationship with diabetes risk is
-non-directional or context-dependent.
+Checkup feature set (16): age, sex, bmi, systolic_bp, diastolic_bp, glucose,
+cholesterol, smoking, waist_circumference, resting_pulse, uric_acid,
+cigs_per_day, triglycerides, plus engineered pulse_pressure,
+age_glucose_interaction and lipid_interaction (see feature_engineering.py).
+
+Monotonic constraints keep clinically required directions: age, bmi,
+systolic_bp, glucose, waist, pulse, uric acid, cigarettes/day, triglycerides
+and the engineered terms can only raise risk; sex, diastolic_bp, cholesterol
+and smoking are left free.
 """
 import os
-import pandas as pd
-import numpy as np
-import joblib
-from xgboost import XGBClassifier
-from imblearn.over_sampling import SMOTE
-from sklearn.model_selection import StratifiedKFold
-from sklearn.metrics import accuracy_score, roc_auc_score, f1_score, confusion_matrix
 
-from src.models.feature_engineering import add_pulse_pressure, add_age_glucose_interaction, add_lipid_interaction
+import pandas as pd
+
+from src.models import common
+from src.models.feature_engineering import (add_age_glucose_interaction, add_lipid_interaction,
+                                            add_pulse_pressure)
 from src.models.tuned_params import load_tuned
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-DATA_PROCESSED = os.path.join(PROJECT_ROOT, "data", "processed")
-MODELS_DIR = os.path.join(PROJECT_ROOT, "models")
+NAME = "diabetes"
+DATA_CSV = os.path.join(common.DATA_PROCESSED, "diabetes_nhanes_clean.csv")
+TARGET = "Outcome"
 
 RAW_FEATURES = [
     'age', 'sex', 'bmi', 'systolic_bp', 'diastolic_bp',
     'glucose', 'cholesterol', 'smoking',
     'waist_circumference', 'resting_pulse', 'uric_acid', 'cigs_per_day', 'triglycerides',
 ]
-# SHAP interaction analysis (scripts/analyze_shap_interactions.py) found
-# cholesterol x triglycerides to be this model's strongest non-redundant
-# feature-pair interaction (excluding pairs already captured by
-# age_glucose_interaction itself).
 ENGINEERED_FEATURES = ['pulse_pressure', 'age_glucose_interaction', 'lipid_interaction']
 CHECKUP_SAFE_FEATURES = RAW_FEATURES + ENGINEERED_FEATURES
+FEATURES = CHECKUP_SAFE_FEATURES
+
+# age↑ sex(any) bmi↑ sysBP↑ diaBP↑ glucose↑ chol↑ smoking↑
+# waist↑ pulse↑ uric_acid↑ cigs↑ triglycerides↑ pulse_pressure↑ age_glucose↑ lipid_interaction↑
+# Every established risk factor is constrained to be non-decreasing. Left free, the model learns survey
+# artifacts: people already diagnosed with diabetes are often on statins and BP drugs (lower cholesterol
+# and BP) or have quit smoking, so high cholesterol or smoking would look protective.
+MONOTONIC_CONSTRAINTS = (1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+
+DEFAULT_PARAMS = {
+    'n_estimators': 300, 'max_depth': 3, 'learning_rate': 0.05, 'min_child_weight': 5,
+    'subsample': 0.8, 'colsample_bytree': 0.8, 'reg_alpha': 0.1, 'reg_lambda': 1.0,
+}
+XGB_PARAMS = {
+    **load_tuned(NAME, DEFAULT_PARAMS),
+    'random_state': common.SEED,
+    'eval_metric': 'logloss',
+    'monotone_constraints': MONOTONIC_CONSTRAINTS,
+}
 
 
 def _engineer(df: pd.DataFrame) -> pd.DataFrame:
@@ -61,155 +68,64 @@ def _engineer(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-# age↑ sex(any) bmi↑ sysBP↑ diaBP(any) glucose↑ chol(any) smoking(any)
-# waist↑ pulse↑ uric_acid↑ cigs↑ triglycerides↑ pulse_pressure↑ age_glucose↑ lipid_interaction↑
-MONOTONIC_CONSTRAINTS = (1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1)
-
-XGB_PARAMS = {
-    **load_tuned('diabetes', {
-        'n_estimators': 200,
-        'max_depth': 5,
-        'learning_rate': 0.05,
-        'min_child_weight': 5,
-        'subsample': 0.8,
-        'colsample_bytree': 0.8,
-        'reg_alpha': 0.1,
-        'reg_lambda': 1.0,
-    }),
-    'random_state': 42,
-    'eval_metric': 'logloss',
-    'monotone_constraints': MONOTONIC_CONSTRAINTS,
-}
+def load_training_frame() -> pd.DataFrame:
+    if not os.path.exists(DATA_CSV):
+        raise FileNotFoundError(f"{DATA_CSV} not found. Run scripts/build_diabetes_nhanes.py first.")
+    return pd.read_csv(DATA_CSV)
 
 
-def train_and_evaluate():
-    data_path = os.path.join(DATA_PROCESSED, "diabetes_nhanes_clean.csv")
-    if not os.path.exists(data_path):
-        raise FileNotFoundError(
-            f"NHANES diabetes data not found at {data_path}. "
-            "Run scripts/build_diabetes_nhanes.py first."
-        )
-    df = pd.read_csv(data_path)
-    df = _engineer(df)
-
-    target_col = 'Outcome'
-    X = df[CHECKUP_SAFE_FEATURES]
-    y = df[target_col]
-
-    medians = X.median().to_dict()
-
-    kf = StratifiedKFold(n_splits=5, shuffle=True, random_state=42)
-
-    accs, aucs, f1s, confs = [], [], [], []
-
-    print("Training Diabetes (NHANES) checkup-safe model (5-fold CV)...")
-    for train_idx, val_idx in kf.split(X, y):
-        X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
-        y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
-
-        smote = SMOTE(random_state=42)
-        X_train_res, y_train_res = smote.fit_resample(X_train, y_train)
-
-        model = XGBClassifier(**XGB_PARAMS)
-        model.fit(X_train_res, y_train_res)
-
-        preds = model.predict(X_val)
-        probs = model.predict_proba(X_val)[:, 1]
-
-        accs.append(accuracy_score(y_val, preds))
-        aucs.append(roc_auc_score(y_val, probs))
-        f1s.append(f1_score(y_val, preds))
-        confs.append(confusion_matrix(y_val, preds))
-
-    avg_acc = np.mean(accs)
-    avg_auc = np.mean(aucs)
-    avg_f1 = np.mean(f1s)
-    sum_conf = np.sum(confs, axis=0)
-
-    print(f"\n=== Diabetes Checkup-Safe (NHANES) Performance ===")
-    print(f"Accuracy: {avg_acc:.4f}")
-    print(f"ROC AUC:  {avg_auc:.4f}")
-    print(f"F1-Score: {avg_f1:.4f}")
-    print("Confusion Matrix:\n", sum_conf)
-
-    # Train final model on entire dataset
-    print("\nTraining final model on entire dataset...")
-    smote = SMOTE(random_state=42)
-    X_res, y_res = smote.fit_resample(X, y)
-
-    final_model = XGBClassifier(**XGB_PARAMS)
-    final_model.fit(X_res, y_res)
-
-    os.makedirs(MODELS_DIR, exist_ok=True)
-    model_path = os.path.join(MODELS_DIR, "diabetes_model.pkl")
-
-    model_data = {
-        'model': final_model,
-        'features': CHECKUP_SAFE_FEATURES,
-        'medians': medians,
-    }
-    joblib.dump(model_data, model_path)
-    print(f"Saved checkup-safe model to {model_path}")
-
-    return {'checkup_safe': (avg_acc, avg_auc, avg_f1, sum_conf)}
+def design_matrix(df: pd.DataFrame, fill_values: dict, features=None) -> pd.DataFrame:
+    df = common.prepare_raw(df, RAW_FEATURES, fill_values)
+    return _engineer(df)[features or FEATURES]
 
 
-# --- HANDOFF PREDICTION INTERFACE ---
+def fit(train_df: pd.DataFrame, params: dict = None) -> dict:
+    fills = common.fill_values_for(train_df, RAW_FEATURES)
+    X = design_matrix(train_df, fills)
+    y = train_df[TARGET].astype(int)
+    model, calibrator = common.fit_calibrated(X, y, params or XGB_PARAMS)
+    return {'model': model, 'calibrator': calibrator, 'features': FEATURES,
+            'raw_features': RAW_FEATURES, 'fill_values': fills,
+            'prevalence': float(y.mean()), 'n_train': int(len(y))}
 
-def _load_model_data():
-    model_path = os.path.join(os.path.dirname(__file__), "..", "..", "models", "diabetes_model.pkl")
-    model_path = os.path.abspath(model_path)
-    if not os.path.exists(model_path):
-        raise FileNotFoundError(f"Trained diabetes model file not found at {model_path}. Run training first.")
-    return joblib.load(model_path)
 
-def predict_risk(patient_df) -> float:
-    if isinstance(patient_df, dict):
-        df = pd.DataFrame([patient_df])
-    elif isinstance(patient_df, pd.Series):
-        df = pd.DataFrame([patient_df])
-    else:
-        df = patient_df.copy()
+def predict_frame(model_data: dict, df: pd.DataFrame):
+    X = design_matrix(df, model_data['fill_values'], model_data['features'])
+    return common.predict_calibrated(model_data['model'], model_data['calibrator'], X)
 
-    model_data = _load_model_data()
-    model = model_data['model']
-    features = model_data['features']
-    medians = model_data['medians']
 
-    for col in RAW_FEATURES:
-        if col not in df.columns:
-            df[col] = medians[col]
-        else:
-            df[col] = df[col].fillna(medians[col])
-    df = _engineer(df)
+def train_and_evaluate() -> dict:
+    df = load_training_frame()
+    print("Diabetes — 5-fold CV on the 80% train split...")
+    train_idx, _ = common.locked_split(df[TARGET])
+    cv, _ = common.cross_validate(df.iloc[train_idx], TARGET, fit, predict_frame)
+    print("Diabetes — locked 20% test split...")
+    test, _, _, _ = common.holdout(df, TARGET, fit, predict_frame)
+    for label, m in (("CV (train split)", cv), ("Held-out test", test)):
+        print(f"  {label:17s} AUC={m['auc']:.4f}  Brier={m['brier']:.4f} (baseline {m['brier_baseline']:.4f})  "
+              f"mean predicted={m['mean_predicted']:.3f} vs actual {m['prevalence']:.3f}")
 
-    df_feats = df[features]
-    probs = model.predict_proba(df_feats)
-    return float(probs[0, 1])
+    path = common.save_model(NAME, fit(df))
+    print(f"Saved {path}")
+    return {'checkup_safe': {'cv': cv, 'test': test}}
 
-def predict_risk_batch(patient_df) -> pd.DataFrame:
+
+# ── Prediction interface ───────────────────────────────────────────────────────
+def _load_model_data() -> dict:
+    return common.load_model(NAME)
+
+
+def predict_risk(patient) -> float:
+    """Calibrated probability (0-1) for exactly one patient."""
+    return common.single_risk(predict_frame(_load_model_data(), common.to_frame(patient)))
+
+
+def predict_risk_batch(patient_df: pd.DataFrame) -> pd.DataFrame:
     df = patient_df.copy()
+    probs = predict_frame(_load_model_data(), df)
+    ids = df['patient_id'].to_numpy() if 'patient_id' in df.columns else range(len(df))
+    return pd.DataFrame({'patient_id': ids, 'diabetes_risk': probs})
 
-    model_data = _load_model_data()
-    model = model_data['model']
-    features = model_data['features']
-    medians = model_data['medians']
-
-    for col in RAW_FEATURES:
-        if col not in df.columns:
-            df[col] = medians[col]
-        else:
-            df[col] = df[col].fillna(medians[col])
-    df = _engineer(df)
-
-    df_feats = df[features]
-    probs = model.predict_proba(df_feats)[:, 1]
-
-    res = pd.DataFrame({
-        'patient_id': df['patient_id'] if 'patient_id' in df.columns else range(len(df)),
-        'diabetes_risk': probs
-    })
-    return res
 
 if __name__ == "__main__":
     train_and_evaluate()

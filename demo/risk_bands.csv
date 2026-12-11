@@ -1,0 +1,17 @@
+model,band,people,had_condition,actual_pct,average_predicted_pct
+Diabetes,Low,1332,111,8.3,7.6
+Diabetes,Medium,155,57,36.8,34.8
+Diabetes,High,43,25,58.1,60.3
+Diabetes,Critical,53,52,98.1,93.3
+Kidney disease,Low,792,78,9.8,10.5
+Kidney disease,Medium,147,53,36.1,35.0
+Kidney disease,High,59,35,59.3,59.9
+Kidney disease,Critical,33,28,84.8,86.6
+Heart disease (10 yrs),Low,712,87,12.2,10.9
+Heart disease (10 yrs),Medium,125,37,29.6,34.0
+Heart disease (10 yrs),High,11,5,45.5,56.0
+Heart disease (10 yrs),Critical,0,0,,
+High blood pressure,Low,675,74,11.0,10.7
+High blood pressure,Medium,340,129,37.9,36.8
+High blood pressure,High,525,319,60.8,60.7
+High blood pressure,Critical,88,69,78.4,83.4

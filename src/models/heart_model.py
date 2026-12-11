@@ -1,267 +1,94 @@
 """
-Heart Disease risk model (downstream / chained).
+Heart Disease model (downstream / chained).
 
-This model consumes the upstream Diabetes and CKD risk scores as two extra
-input features (``diabetes_risk``, ``ckd_risk``) — this is where the chaining
-architecture is actually realised for Heart Disease. Training compares three
-feature sets so the chaining gain is measured, not assumed:
-  * baseline           — full clinical panel (cp, thal, oldpeak, ...)
-  * isolated checkup   — routine checkup features only
-  * chained checkup    — routine checkup features + upstream risks  (SHIPS)
+What it predicts: **10-year risk** of coronary heart disease (Framingham
+``TenYearCHD``) — unlike the other three models, this is a future-onset label.
+
+Training cohort: Framingham Heart Study teaching dataset (4,240 real adults,
+both sexes, ~15.2% positive). No synthetic rows; calibrated output.
+
+It consumes the upstream ``diabetes_risk`` and ``ckd_risk`` scores as extra
+features. Framingham has no waist, uric acid, BUN or triglycerides, so the
+upstream models see those as blank (missing) when scoring these rows — they
+route blanks the same way they do for a patient who skips those fields.
+
+Feature sets compared during training (5-fold CV on the train split):
+  * baseline — full Framingham panel incl. prior diabetes/stroke (comparison)
+  * isolated — routine checkup features only (same params & constraints)
+  * chained  — checkup features + upstream risks + their interaction (SHIPS)
 """
 import os
-import sys
+
 import pandas as pd
-import numpy as np
-import joblib
-from xgboost import XGBClassifier
-from imblearn.over_sampling import SMOTE
-from sklearn.model_selection import KFold
-from sklearn.metrics import accuracy_score, roc_auc_score, f1_score, confusion_matrix
 
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
-from src.models.upstream import add_upstream_risks, UPSTREAM_FEATURES
-from src.models.feature_engineering import add_pulse_pressure, add_mean_arterial_pressure, add_comorbidity_risk_interaction
+from src.models import common
+from src.models.chained import ChainedRecipe
+from src.models.feature_engineering import (add_comorbidity_risk_interaction,
+                                            add_mean_arterial_pressure, add_pulse_pressure)
 from src.models.tuned_params import load_tuned
+from src.models.upstream import UPSTREAM_FEATURES
 
-PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
-DATA_PROCESSED = os.path.join(PROJECT_ROOT, "data", "processed")
-MODELS_DIR = os.path.join(PROJECT_ROOT, "models")
-
-XGB_PARAMS = {
-    **load_tuned('heart', {
-        'n_estimators': 100, 'max_depth': 4, 'learning_rate': 0.1,
-    }),
-    'random_state': 42,
-    'eval_metric': 'logloss',
-}
+NAME = "heart"
+DATA_CSV = os.path.join(common.DATA_PROCESSED, "heart_clean.csv")
+TARGET = "target"
 
 RAW_ISOLATED_FEATURES = ['age', 'sex', 'bmi', 'systolic_bp', 'diastolic_bp', 'glucose', 'cholesterol', 'smoking',
-                          'heartRate', 'cigsPerDay', 'prevalentHyp', 'BPMeds']
+                         'heartRate', 'cigsPerDay', 'prevalentHyp', 'BPMeds']
 ENGINEERED_FEATURES = ['pulse_pressure', 'mean_arterial_pressure']
-# Computed only once diabetes_risk/ckd_risk are present (see _engineer_chained).
 CHAINED_ENGINEERED_FEATURES = ['comorbidity_risk_interaction']
+BASELINE_FEATURES = ['age', 'sex', 'bmi', 'systolic_bp', 'diastolic_bp', 'glucose', 'cholesterol', 'smoking',
+                     'heartRate', 'cigsPerDay', 'BPMeds', 'prevalentHyp', 'diabetes', 'prevalentStroke']
+
+# age↑ sex(any) bmi↑ sysBP↑ diaBP↑ glucose↑ chol↑ smoking↑
+# heartRate↑ cigsPerDay↑ prevalentHyp↑ BPMeds↑ pulse_pressure↑ MAP↑ dia_risk↑ ckd_risk↑ comorbidity_interaction↑
+CHAINED_MONOTONIC = (1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+
+DEFAULT_PARAMS = {'n_estimators': 300, 'max_depth': 3, 'learning_rate': 0.03, 'min_child_weight': 5,
+                  'subsample': 0.8, 'colsample_bytree': 0.8}
+XGB_PARAMS = {**load_tuned(NAME, DEFAULT_PARAMS), 'random_state': common.SEED, 'eval_metric': 'logloss'}
 
 
 def _engineer(df: pd.DataFrame) -> pd.DataFrame:
     df = add_pulse_pressure(df)
-    df = add_mean_arterial_pressure(df)
-    return df
+    return add_mean_arterial_pressure(df)
 
 
 def _engineer_chained(df: pd.DataFrame) -> pd.DataFrame:
-    """Interaction terms that need the upstream diabetes_risk/ckd_risk columns
-    to already be present — call after add_upstream_risks / after those two
-    columns have been resolved."""
     return add_comorbidity_risk_interaction(df)
 
 
-# Monotonic constraints for the shipped chained feature set (17 features):
-# age↑ sex(any) bmi↑ sysBP↑ diaBP(any) glucose↑ chol↑ smoking↑
-# heartRate↑ cigsPerDay↑ prevalentHyp↑ BPMeds↑ pulse_pressure↑ MAP↑ dia_risk↑ ckd_risk↑ comorbidity_interaction↑
-CHAINED_MONOTONIC = (1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+RECIPE = ChainedRecipe(NAME, DATA_CSV, TARGET, RAW_ISOLATED_FEATURES, ENGINEERED_FEATURES,
+                       CHAINED_ENGINEERED_FEATURES, CHAINED_MONOTONIC, XGB_PARAMS,
+                       _engineer, _engineer_chained)
+FEATURES = RECIPE.features
+assert FEATURES[len(RAW_ISOLATED_FEATURES) + len(ENGINEERED_FEATURES):][:2] == UPSTREAM_FEATURES
+
+load_training_frame = RECIPE.load_training_frame
+fit = RECIPE.fit
+predict_frame = RECIPE.predict_frame
 
 
-def _run_cv(X, y, xgb_params=XGB_PARAMS, n_splits=5):
-    """5-fold CV with SMOTE applied on the training split only. Returns mean
-    accuracy/AUC/F1 and the summed confusion matrix."""
-    kf = KFold(n_splits=n_splits, shuffle=True, random_state=42)
-    accs, aucs, f1s, confs = [], [], [], []
-    for train_idx, val_idx in kf.split(X):
-        X_train, X_val = X.iloc[train_idx], X.iloc[val_idx]
-        y_train, y_val = y.iloc[train_idx], y.iloc[val_idx]
-
-        smote = SMOTE(random_state=42)
-        X_train_res, y_train_res = smote.fit_resample(X_train, y_train)
-
-        model = XGBClassifier(**xgb_params)
-        model.fit(X_train_res, y_train_res)
-
-        preds = model.predict(X_val)
-        probs = model.predict_proba(X_val)[:, 1]
-        accs.append(accuracy_score(y_val, preds))
-        aucs.append(roc_auc_score(y_val, probs))
-        f1s.append(f1_score(y_val, preds))
-        confs.append(confusion_matrix(y_val, preds))
-    return {
-        'accuracy': float(np.mean(accs)),
-        'auc': float(np.mean(aucs)),
-        'f1': float(np.mean(f1s)),
-        'confusion': np.sum(confs, axis=0),
-    }
+def design_matrix(df: pd.DataFrame, fill_values: dict, features=None) -> pd.DataFrame:
+    return RECIPE.design_matrix(df, fill_values, features or FEATURES)
 
 
-def train_and_evaluate():
-    # Load processed data
-    data_path = os.path.join(DATA_PROCESSED, "heart_clean.csv")
-    if not os.path.exists(data_path):
-        raise FileNotFoundError(f"Cleaned heart data not found at {data_path}")
-    df = pd.read_csv(data_path)
-    df = _engineer(df)
+def train_and_evaluate() -> dict:
+    return RECIPE.train_and_evaluate(extra_variants={'baseline': BASELINE_FEATURES})
 
-    # Append genuine upstream risk scores so the model can chain on them.
-    # (Requires the Diabetes and CKD models to have been trained already.)
-    df = add_upstream_risks(df)
-    df = _engineer_chained(df)
 
-    # Define feature sets (Framingham dataset).
-    baseline_features = ['age', 'sex', 'bmi', 'systolic_bp', 'diastolic_bp', 'glucose', 'cholesterol', 'smoking',
-                         'heartRate', 'cigsPerDay', 'BPMeds', 'prevalentHyp', 'diabetes', 'prevalentStroke']
-    isolated_features = RAW_ISOLATED_FEATURES + ENGINEERED_FEATURES
-    chained_features = isolated_features + UPSTREAM_FEATURES + CHAINED_ENGINEERED_FEATURES   # SHIPPED feature set
-    target_col = 'target'
+def _load_model_data() -> dict:
+    return RECIPE.load()
 
-    y = df[target_col]
 
-    print("Heart — Baseline (full clinical panel) 5-fold CV...")
-    m_base = _run_cv(df[baseline_features], y)
-    print("Heart — Isolated checkup-safe 5-fold CV...")
-    m_iso = _run_cv(df[isolated_features], y)
-    print("Heart — Chained checkup-safe 5-fold CV...")
-    chained_params = {**XGB_PARAMS, 'monotone_constraints': CHAINED_MONOTONIC}
-    m_chain = _run_cv(df[chained_features], y, xgb_params=chained_params)
+def predict_risk(patient) -> float:
+    """Calibrated 10-year CHD probability for one patient. If diabetes_risk /
+    ckd_risk are absent they are computed from the shipped upstream models."""
+    return RECIPE.predict_risk(patient)
 
-    for label, m in [("Baseline (full panel)", m_base),
-                     ("Isolated checkup-safe", m_iso),
-                     ("Chained checkup-safe (SHIPS)", m_chain)]:
-        print(f"\n=== Heart — {label} ===")
-        print(f"Accuracy: {m['accuracy']:.4f}")
-        print(f"ROC AUC:  {m['auc']:.4f}")
-        print(f"F1-Score: {m['f1']:.4f}")
-        print("Confusion Matrix:\n", m['confusion'])
 
-    d_acc = m_chain['accuracy'] - m_iso['accuracy']
-    d_auc = m_chain['auc'] - m_iso['auc']
-    print(f"\nChaining delta (chained - isolated): Accuracy {d_acc:+.4f}, ROC AUC {d_auc:+.4f}")
+def predict_risk_batch(patient_df: pd.DataFrame) -> pd.DataFrame:
+    return RECIPE.predict_risk_batch(patient_df, 'heart_risk')
 
-    # Train final SHIPPED model on all data using the chained feature set.
-    medians = df[chained_features].median().to_dict()
-    smote = SMOTE(random_state=42)
-    X_res, y_res = smote.fit_resample(df[chained_features], y)
-    final_model = XGBClassifier(**{**XGB_PARAMS, 'monotone_constraints': CHAINED_MONOTONIC})
-    final_model.fit(X_res, y_res)
-
-    os.makedirs(MODELS_DIR, exist_ok=True)
-    model_path = os.path.join(MODELS_DIR, "heart_model.pkl")
-    joblib.dump({
-        'model': final_model,
-        'features': chained_features,
-        'medians': medians,
-    }, model_path)
-    print(f"Saved chained checkup-safe Heart model to {model_path}")
-
-    return {'baseline': m_base, 'isolated': m_iso, 'chained': m_chain}
-
-# --- HANDOFF PREDICTION INTERFACE ---
-
-def _load_model_data():
-    model_path = os.path.join(os.path.dirname(__file__), "..", "..", "models", "heart_model.pkl")
-    model_path = os.path.abspath(model_path)
-    if not os.path.exists(model_path):
-        raise FileNotFoundError(f"Trained heart model file not found at {model_path}. Run training first.")
-    return joblib.load(model_path)
-
-def predict_risk(patient_df) -> float:
-    """
-    Exposes prediction interface for single patient risk scoring.
-    Accepts dict, Series, or DataFrame.
-    Returns 0-1 probability.
-    """
-    # Parse input into DataFrame
-    if isinstance(patient_df, dict):
-        df = pd.DataFrame([patient_df])
-    elif isinstance(patient_df, pd.Series):
-        df = pd.DataFrame([patient_df])
-    else:
-        df = patient_df.copy()
-        
-    # Load model and metadata
-    model_data = _load_model_data()
-    model = model_data['model']
-    features = model_data['features']
-    medians = model_data['medians']
-    
-    # Impute missing raw features using training medians, then derive engineered ones
-    for col in RAW_ISOLATED_FEATURES:
-        if col not in df.columns:
-            df[col] = medians[col]
-        else:
-            df[col] = df[col].fillna(medians[col])
-    df = _engineer(df)
-
-    # Resolve upstream chained risks (fall back to medians if not chained),
-    # then derive the interaction terms that depend on them.
-    for col in UPSTREAM_FEATURES:
-        if col not in df.columns:
-            df[col] = medians[col]
-        else:
-            df[col] = df[col].fillna(medians[col])
-    df = _engineer_chained(df)
-
-    # Any remaining feature falls back to its training median too.
-    for col in features:
-        if col not in df.columns:
-            df[col] = medians[col]
-        else:
-            df[col] = df[col].fillna(medians[col])
-
-    # Extract only features model was trained on
-    df_feats = df[features]
-
-    # Predict probability
-    probs = model.predict_proba(df_feats)
-    return float(probs[0, 1])
-
-def predict_risk_batch(patient_df) -> pd.DataFrame:
-    """
-    Exposes prediction interface for batch patient risk scoring.
-    Accepts DataFrame.
-    Returns DataFrame with columns [patient_id, heart_risk].
-    """
-    df = patient_df.copy()
-    
-    # Load model and metadata
-    model_data = _load_model_data()
-    model = model_data['model']
-    features = model_data['features']
-    medians = model_data['medians']
-    
-    # Impute missing raw features using training medians, then derive engineered ones
-    for col in RAW_ISOLATED_FEATURES:
-        if col not in df.columns:
-            df[col] = medians[col]
-        else:
-            df[col] = df[col].fillna(medians[col])
-    df = _engineer(df)
-
-    # Resolve upstream chained risks (fall back to medians if not chained),
-    # then derive the interaction terms that depend on them.
-    for col in UPSTREAM_FEATURES:
-        if col not in df.columns:
-            df[col] = medians[col]
-        else:
-            df[col] = df[col].fillna(medians[col])
-    df = _engineer_chained(df)
-
-    # Any remaining feature falls back to its training median too.
-    for col in features:
-        if col not in df.columns:
-            df[col] = medians[col]
-        else:
-            df[col] = df[col].fillna(medians[col])
-
-    # Extract features
-    df_feats = df[features]
-
-    # Predict probabilities
-    probs = model.predict_proba(df_feats)[:, 1]
-
-    # Construct result DataFrame
-    res = pd.DataFrame({
-        'patient_id': df['patient_id'] if 'patient_id' in df.columns else range(len(df)),
-        'heart_risk': probs
-    })
-    return res
 
 if __name__ == "__main__":
     train_and_evaluate()

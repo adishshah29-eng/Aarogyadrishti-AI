@@ -112,7 +112,7 @@ def _missing_panel(result):
         if opt:
             for s in opt:
                 st.markdown(f"- {s.label} <span class='rp-dim'>· {', '.join(models_using(s))} "
-                            f"will use a population average</span>", unsafe_allow_html=True)
+                            f"can work without it</span>", unsafe_allow_html=True)
         else:
             st.markdown("<span class='rp-dim'>Nothing — all found.</span>", unsafe_allow_html=True)
     with c3:

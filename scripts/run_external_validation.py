@@ -39,15 +39,16 @@ import sys
 import numpy as np
 import pandas as pd
 import joblib
-from sklearn.metrics import roc_auc_score, accuracy_score, f1_score, confusion_matrix
+from sklearn.metrics import roc_auc_score, accuracy_score, f1_score, confusion_matrix, brier_score_loss
 from sklearn.calibration import calibration_curve
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, ROOT)
 
 from scripts.build_ckd_nhanes import egfr_ckd_epi_2021, ckd_label, avg_bp, derive_smoking
-from src.models import diabetes_model, ckd_model, heart_model
-from src.chaining.cri import compute_cri
+from src.models import heart_model
+from src.models.upstream import add_upstream_risks
+import json
 
 RAW = os.path.join(ROOT, "data", "raw", "nhanes", "2021-2023")
 OUT_MD = os.path.join(ROOT, "reports", "external_validation.md")
@@ -74,17 +75,18 @@ def build_cohort():
     df = df.merge(_read("SMQ_L")[["SEQN", "SMQ020", "SMQ040", "SMD650"]], on="SEQN", how="left")
     df = df.merge(_read("ALB_CR_L")[["SEQN", "URDACT"]], on="SEQN", how="left")
     df = df.merge(_read("DIQ_L")[["SEQN", "DIQ010"]], on="SEQN", how="left")
-    df = df.merge(_read("BPQ_L")[["SEQN", "BPQ020"]], on="SEQN", how="left")
+    df = df.merge(_read("BPQ_L")[["SEQN", "BPQ020", "BPQ150"]], on="SEQN", how="left")
     mcq = _read("MCQ_L")
     df = df.merge(mcq[["SEQN", "MCQ160C", "MCQ160D", "MCQ160E"]], on="SEQN", how="left")
 
     df = df[df["RIDAGEYR"] >= 18].reset_index(drop=True)
     is_female = df["RIAGENDR"] == 2
 
-    # ── Canonical checkup-safe features (NaN preserved; each model imputes with
-    # its OWN training medians, exactly as it would for a real partial checkup) ──
+    # ── Canonical checkup features. Blanks are preserved: each model handles a
+    # blank exactly as it does for a dashboard user who skips a field. ──
     feats = pd.DataFrame()
     feats["patient_id"] = "nhanes21_" + df["SEQN"].astype(int).astype(str)
+    feats["seqn"] = df["SEQN"].astype(int)
     feats["age"] = df["RIDAGEYR"].astype(float)
     feats["sex"] = np.where(is_female, 0.0, 1.0)
     feats["bmi"] = df["BMXBMI"].astype(float)
@@ -102,7 +104,12 @@ def build_cohort():
     feats["cigs_per_day"] = pd.to_numeric(df["SMD650"], errors="coerce")
     feats.loc[feats["smoking"] == 0.0, "cigs_per_day"] = feats.loc[feats["smoking"] == 0.0, "cigs_per_day"].fillna(0.0)
     feats["heartRate"] = feats["resting_pulse"]
+    feats["cigsPerDay"] = feats["cigs_per_day"]
     feats["prevalentHyp"] = np.where(df["BPQ020"] == 1, 1.0, np.where(df["BPQ020"] == 2, 0.0, np.nan))
+    # BPQ150: now taking prescribed medicine for high BP (asked of the diagnosed);
+    # never-diagnosed people are not on BP medication.
+    feats["BPMeds"] = np.where(df["BPQ150"] == 1, 1.0,
+                               np.where((df["BPQ150"] == 2) | (df["BPQ020"] == 2), 0.0, np.nan))
 
     # ── Independent ground-truth labels ──
     ghb = df["LBXGH"]
@@ -148,6 +155,7 @@ def evaluate(name, y_true, y_prob):
         "n": int(mask.sum()), "pos_rate": float(y_t.mean()),
         "auc": float(auc), "accuracy": float(acc), "f1": float(f1),
         "confusion": conf, "prob_true": prob_true.tolist(), "prob_pred": prob_pred.tolist(),
+        "mean_pred": float(y_p.mean()), "brier": float(brier_score_loss(y_t, y_p)),
     }
 
 
@@ -161,18 +169,14 @@ def main():
         print(f"  {c:13s} labelled: {n:5d}  positive rate: {pos:.1%}")
 
     print("\nRunning chained predictions...")
-    # Diabetes predictions are still needed as a chaining input for Heart,
-    # but are NOT evaluated here — this cohort is now the Diabetes model's own
-    # training data (see module docstring), so scoring it would be in-sample.
-    # (Hypertension isn't chained into any other model, so it isn't computed
-    # here at all — it's excluded from this table for the same in-sample
-    # reason as Diabetes.)
-    p_dia = diabetes_model.predict_risk_batch(feats)["diabetes_risk"]
-    p_ckd = ckd_model.predict_risk_batch(feats)["ckd_risk"]
-    feats_chain = feats.copy()
-    feats_chain["diabetes_risk"] = p_dia.to_numpy()
-    feats_chain["ckd_risk"] = p_ckd.to_numpy()
-    p_heart = heart_model.predict_risk_batch(feats_chain)["heart_risk"]
+    # Diabetes is NOT evaluated here: this cohort is its own training data. Its
+    # score is still needed as a Heart input — and because the Diabetes model
+    # has seen these people, each overlapping person's diabetes_risk is
+    # cross-fitted (from a Diabetes model trained without them), so the Heart
+    # result isn't inflated by an over-confident upstream score.
+    chained = add_upstream_risks(feats, crossfit=True)
+    p_ckd = chained["ckd_risk"]
+    p_heart = heart_model.predict_risk_batch(chained)["heart_risk"]
 
     results = {}
     results["CKD"] = evaluate("CKD", labels["ckd"], p_ckd)
@@ -190,6 +194,17 @@ def main():
     write_report(results)
     print(f"\nSaved: {OUT_CACHE}")
     print(f"Saved: {OUT_MD}")
+
+
+def _test_auc(name):
+    path = os.path.join(ROOT, "reports", "model_metrics.json")
+    try:
+        with open(path) as f:
+            metrics = json.load(f)
+        block = metrics[name].get("checkup_safe") or metrics[name]["chained"]
+        return f"{block['test']['auc']:.3f}"
+    except Exception:
+        return "see reports/model_metrics.json"
 
 
 def write_report(results):
@@ -213,19 +228,19 @@ def write_report(results):
             "broad self-reported cardiovascular-disease label with a real "
             "doctor-diagnosed-hypertension one. Scoring either model on this "
             "cohort would therefore be in-sample evaluation, not external "
-            "validation — their honest out-of-sample estimates are the 5-fold "
-            "CV numbers in `reports/baseline_metrics.md` (Diabetes: Accuracy "
-            "81.19%, AUC 0.8624; Hypertension: Accuracy 73.20%, AUC 0.8077).\n\n"
+            "validation — their honest out-of-sample estimates are the locked "
+            "held-out test numbers in `reports/model_metrics.json` "
+            f"(Diabetes: AUC {_test_auc('diabetes')}; Hypertension: AUC {_test_auc('hypertension')}).\n\n"
         )
         f.write("## Results\n\n")
-        f.write("| Disease | N (labelled) | Prevalence | AUC | Accuracy | F1 | Confusion (TN,FP,FN,TP) |\n")
-        f.write("|---|---|---|---|---|---|---|\n")
+        f.write("| Disease | N (labelled) | Prevalence | Mean predicted | AUC | Brier | Accuracy | F1 | Confusion (TN,FP,FN,TP) |\n")
+        f.write("|---|---|---|---|---|---|---|---|---|\n")
         for name, r in results.items():
             if r is None:
-                f.write(f"| {name} | — | — | insufficient data | — | — | — |\n")
+                f.write(f"| {name} | — | — | — | insufficient data | — | — | — | — |\n")
                 continue
-            f.write(f"| {name} | {r['n']} | {r['pos_rate']:.1%} | {r['auc']:.4f} | "
-                    f"{r['accuracy']:.2%} | {r['f1']:.4f} | {r['confusion']} |\n")
+            f.write(f"| {name} | {r['n']} | {r['pos_rate']:.1%} | {r['mean_pred']:.1%} | {r['auc']:.4f} | "
+                    f"{r['brier']:.4f} | {r['accuracy']:.2%} | {r['f1']:.4f} | {r['confusion']} |\n")
 
         f.write("\n## How to read this\n\n")
         f.write(
@@ -245,8 +260,11 @@ def write_report(results):
             "heart-attack, the closest analogue to Framingham's 10-year CHD "
             "outcome (which is prospective, not point-in-time).\n"
             "- Some features are missing per person (e.g. fasting glucose is only "
-            "collected on a NHANES sub-sample); each model fills gaps with its own "
-            "training medians, exactly as it would for a real partial checkup.\n"
+            "collected on a NHANES sub-sample); each model handles a blank the same "
+            "way it does for a dashboard user who skips that field.\n"
+            "- Heart is a 10-year *future* risk model scored here against *current* "
+            "self-reported heart disease, so its calibration on this cohort is not "
+            "expected to match (prevalence differs); AUC is the meaningful number.\n"
             "- CKD requires serum creatinine to be present (for eGFR); rows without "
             "it are excluded from CKD evaluation only.\n"
         )

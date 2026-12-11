@@ -1,16 +1,16 @@
-Python: 3.13.5
+Python: 3.13.18
 xgboost: 3.2.0
 scikit-learn: 1.9.0
 shap: 0.51.0
 imbalanced-learn: 0.14.2
 pandas: 3.0.5
 numpy: 2.4.6
-streamlit: 1.60.0
-plotly: 6.9.0
-OS: Windows-11-10.0.26300-SP0
-CPU: 13th Gen Intel(R) Core(TM) i5-1334U
-Cores: 12
-RAM: 7.65 GB (8216391680 bytes)
+streamlit: 1.68.0
+plotly: 7.2.0
+OS: Linux-6.18.44-fc-v1478-x86_64-with-glibc2.39
+CPU: x86_64
+Cores: 4
+RAM: 15.71 GB (16868720640 bytes)
 
 XGBoost hyperparameters (model.get_params() on the held-out training fit):
 [Diabetes]
@@ -19,7 +19,7 @@ XGBoost hyperparameters (model.get_params() on the held-out training fit):
   callbacks: None
   colsample_bylevel: None
   colsample_bynode: None
-  colsample_bytree: 0.8618221190401678
+  colsample_bytree: 0.8649285827906159
   device: None
   early_stopping_rounds: None
   enable_categorical: False
@@ -30,27 +30,27 @@ XGBoost hyperparameters (model.get_params() on the held-out training fit):
   grow_policy: None
   importance_type: None
   interaction_constraints: None
-  learning_rate: 0.06831344620903163
+  learning_rate: 0.02888134334392606
   max_bin: None
   max_cat_threshold: None
   max_cat_to_onehot: None
   max_delta_step: None
   max_depth: 3
   max_leaves: None
-  min_child_weight: 2
+  min_child_weight: 5
   missing: nan
-  monotone_constraints: (1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1)
+  monotone_constraints: (1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
   multi_strategy: None
-  n_estimators: 280
+  n_estimators: 402
   n_jobs: None
   num_parallel_tree: None
   objective: 'binary:logistic'
   random_state: 42
-  reg_alpha: 0.06963181824185036
-  reg_lambda: 9.731377787767343
+  reg_alpha: 1.7541366186418748
+  reg_lambda: 6.014266520897377
   sampling_method: None
   scale_pos_weight: None
-  subsample: 0.7702605600613884
+  subsample: 0.7850168603706522
   tree_method: None
   validate_parameters: None
   verbosity: None
@@ -61,7 +61,7 @@ XGBoost hyperparameters (model.get_params() on the held-out training fit):
   callbacks: None
   colsample_bylevel: None
   colsample_bynode: None
-  colsample_bytree: 0.6460818340108363
+  colsample_bytree: 0.9944170748621933
   device: None
   early_stopping_rounds: None
   enable_categorical: False
@@ -72,27 +72,27 @@ XGBoost hyperparameters (model.get_params() on the held-out training fit):
   grow_policy: None
   importance_type: None
   interaction_constraints: None
-  learning_rate: 0.011535024370241172
+  learning_rate: 0.0187924892535941
   max_bin: None
   max_cat_threshold: None
   max_cat_to_onehot: None
   max_delta_step: None
-  max_depth: 6
+  max_depth: 2
   max_leaves: None
-  min_child_weight: 8
+  min_child_weight: 9
   missing: nan
-  monotone_constraints: (1, 0, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+  monotone_constraints: (1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
   multi_strategy: None
-  n_estimators: 259
+  n_estimators: 379
   n_jobs: None
   num_parallel_tree: None
   objective: 'binary:logistic'
   random_state: 42
-  reg_alpha: 0.018894127752580297
-  reg_lambda: 4.895108995466606
+  reg_alpha: 0.5204920664738389
+  reg_lambda: 2.5953562210839114
   sampling_method: None
   scale_pos_weight: None
-  subsample: 0.8077454301411243
+  subsample: 0.8691338693930994
   tree_method: None
   validate_parameters: None
   verbosity: None
@@ -103,7 +103,7 @@ XGBoost hyperparameters (model.get_params() on the held-out training fit):
   callbacks: None
   colsample_bylevel: None
   colsample_bynode: None
-  colsample_bytree: 0.7828717308928935
+  colsample_bytree: 0.9717078386675128
   device: None
   early_stopping_rounds: None
   enable_categorical: False
@@ -114,27 +114,27 @@ XGBoost hyperparameters (model.get_params() on the held-out training fit):
   grow_policy: None
   importance_type: None
   interaction_constraints: None
-  learning_rate: 0.029877634449755004
+  learning_rate: 0.012089814197965551
   max_bin: None
   max_cat_threshold: None
   max_cat_to_onehot: None
   max_delta_step: None
-  max_depth: 6
+  max_depth: 3
   max_leaves: None
   min_child_weight: 6
   missing: nan
-  monotone_constraints: (1, 0, 1, 1, 0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1)
+  monotone_constraints: (1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
   multi_strategy: None
-  n_estimators: 104
+  n_estimators: 431
   n_jobs: None
   num_parallel_tree: None
   objective: 'binary:logistic'
   random_state: 42
-  reg_alpha: 0.010279295040588611
-  reg_lambda: 0.19306467375088626
+  reg_alpha: 0.05397962990947808
+  reg_lambda: 0.26656610183428675
   sampling_method: None
   scale_pos_weight: None
-  subsample: 0.6054706007622693
+  subsample: 0.8280494872738329
   tree_method: None
   validate_parameters: None
   verbosity: None
@@ -145,7 +145,7 @@ XGBoost hyperparameters (model.get_params() on the held-out training fit):
   callbacks: None
   colsample_bylevel: None
   colsample_bynode: None
-  colsample_bytree: 0.8205459642997539
+  colsample_bytree: 0.6548559486424116
   device: None
   early_stopping_rounds: None
   enable_categorical: False
@@ -156,27 +156,27 @@ XGBoost hyperparameters (model.get_params() on the held-out training fit):
   grow_policy: None
   importance_type: None
   interaction_constraints: None
-  learning_rate: 0.023724670333907752
+  learning_rate: 0.029783554467014715
   max_bin: None
   max_cat_threshold: None
   max_cat_to_onehot: None
   max_delta_step: None
-  max_depth: 3
+  max_depth: 4
   max_leaves: None
-  min_child_weight: 8
+  min_child_weight: 2
   missing: nan
-  monotone_constraints: (1, 0, 1, 1, 1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+  monotone_constraints: (1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
   multi_strategy: None
-  n_estimators: 384
+  n_estimators: 157
   n_jobs: None
   num_parallel_tree: None
   objective: 'binary:logistic'
   random_state: 42
-  reg_alpha: 0.06707781201045764
-  reg_lambda: 4.116905383767855
+  reg_alpha: 0.08626417089337869
+  reg_lambda: 0.1837311783515593
   sampling_method: None
   scale_pos_weight: None
-  subsample: 0.8383874807701802
+  subsample: 0.7349100832549772
   tree_method: None
   validate_parameters: None
   verbosity: None

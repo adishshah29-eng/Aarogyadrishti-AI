@@ -1,5 +1,7 @@
 # Chained Risk Prediction Results (Isolated vs. Chained Performance Comparison)
 
+> **Known issue (December 2026): these results are not valid.** The script that produced them (`src/chaining/chain_engine.py`) feeds BRFSS age *bands* (1–13) to the upstream models as years, a 0/1 high-cholesterol flag as mg/dL cholesterol, and non-fasting glucose as fasting glucose. It is scheduled to be redone. For the chaining ablation on the shipped models see `reports/model_metrics.json` (`isolated` vs `chained`).
+
 This report is an **ablation** on two independent comorbidity datasets (a stroke cohort and a BRFSS metabolic-syndrome cohort). It measures what happens to Heart Disease and Hypertension prediction when the upstream Diabetes and CKD risk probabilities are added as features, versus an otherwise-identical isolated model. It complements the deployed-model ablation in `baseline_metrics.md`.
 
 ## Experiment Results
