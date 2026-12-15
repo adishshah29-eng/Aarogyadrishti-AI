@@ -86,6 +86,8 @@ Brier baseline = always predicting the average rate; every model beats it. Mean 
 The cut-off is the highest probability that catches at least 85% of cases in training cross-validation; test recall can land a little above or below 85%. The app's Low/Medium/High bands are unchanged, and the 50%-cut-off sensitivity quoted in the Limitations section below is not the screening operating point.
 
 
+**Algorithm comparison** (`reports/algorithm_comparison.md`): eight algorithms (logistic regression, SVM, random forest, LightGBM, KNN, naive Bayes, MLP, XGBoost) on identical data, split, blank handling and calibration. Best held-out test AUC per disease (XGBoost in brackets): Diabetes 0.875 LightGBM (0.861), CKD 0.807 logistic regression (0.806), Heart 0.701 logistic regression (0.695), High blood pressure 0.813 MLP (0.801). Most differences from XGBoost are within bootstrap noise; see the report for the confidence intervals. Regenerate with `python -m scripts.compare_algorithms`.
+
 **External validation (NHANES 2021–23, people neither model was trained on):** CKD AUC **0.805** (n = 5,658, mean predicted 17.0% vs actual 17.2%); Heart AUC **0.788** (n = 7,772). Heart is a 10-year model scored here against current self-reported heart disease, so only its AUC is comparable. Diabetes and Hypertension train on this cohort, so their honest estimate is the held-out test above.
 
 **Demo samples**: `demo/README.md` has seven fictional patients to type into the app (with the exact results it shows), real held-out examples, a risk-band check and a sample lab report; regenerate with `python scripts/demo_samples.py --render`.
@@ -112,6 +114,8 @@ Retrain everything and regenerate these files with:
 ```bash
 python -m scripts.retrain_all && python -m scripts.generate_eval_cache \
   && python -m scripts.run_external_validation && python -m scripts.paper_artifacts
+# optional: eight-algorithm comparison (about 10 minutes)
+python -m scripts.compare_algorithms
 ```
 
 ---
