@@ -74,6 +74,18 @@ The reader uses `gemini-3.5-flash` with thinking kept minimal. `gemini-2.5-flash
 
 Brier baseline = always predicting the average rate; every model beats it. Mean predicted vs actual checks calibration (no SMOTE inflation).
 
+**Screening cut-off for 85% recall (chosen on training CV, scored on the held-out test):**
+
+| Model | Cut-off | Test recall | Test specificity | Flagged | Recall at app's 25% line |
+|---|---|---|---|---|---|
+| Diabetes | 11.7% | 83.3% | 71.5% | 37.0% | 54.7% |
+| CKD markers | 9.7% | 88.7% | 48.9% | 58.2% | 59.8% |
+| Heart disease (10-year) | 10.3% | 81.4% | 47.6% | 56.8% | 32.6% |
+| High blood pressure | 28.3% | 86.0% | 61.1% | 56.0% | 87.5% |
+
+The cut-off is the highest probability that catches at least 85% of cases in training cross-validation; test recall can land a little above or below 85%. The app's Low/Medium/High bands are unchanged, and the 50%-cut-off sensitivity quoted in the Limitations section below is not the screening operating point.
+
+
 **External validation (NHANES 2021–23, people neither model was trained on):** CKD AUC **0.805** (n = 5,658, mean predicted 17.0% vs actual 17.2%); Heart AUC **0.788** (n = 7,772). Heart is a 10-year model scored here against current self-reported heart disease, so only its AUC is comparable. Diabetes and Hypertension train on this cohort, so their honest estimate is the held-out test above.
 
 **Demo samples**: `demo/README.md` has seven fictional patients to type into the app (with the exact results it shows), real held-out examples, a risk-band check and a sample lab report; regenerate with `python scripts/demo_samples.py --render`.

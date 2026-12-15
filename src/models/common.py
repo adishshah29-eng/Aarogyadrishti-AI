@@ -140,6 +140,59 @@ def evaluate(y, p, threshold: float = 0.5) -> dict:
     }
 
 
+TARGET_RECALL = 0.85
+APP_BANDS = (0.25, 0.50)
+
+
+def screening_threshold(y, p, target_recall: float = TARGET_RECALL) -> float:
+    """Highest threshold t with recall(p >= t) >= target_recall on (y, p).
+    Pass OUT-OF-FOLD training predictions here, never test predictions."""
+    y = np.asarray(y).astype(int)
+    pos = np.sort(np.asarray(p, dtype=float)[y == 1])[::-1]
+    if len(pos) == 0:
+        raise ValueError("no positive cases")
+    k = int(np.ceil(target_recall * len(pos)))
+    return float(pos[k - 1])
+
+
+def operating_point(y, p, threshold: float) -> dict:
+    """Metrics when everyone with p >= threshold is flagged."""
+    y = np.asarray(y).astype(int)
+    flag = np.asarray(p, dtype=float) >= threshold
+    tp = int((flag & (y == 1)).sum()); fp = int((flag & (y == 0)).sum())
+    fn = int((~flag & (y == 1)).sum()); tn = int((~flag & (y == 0)).sum())
+    div = lambda a, b: float(a / b) if b else 0.0
+    rec, prec = div(tp, tp + fn), div(tp, tp + fp)
+    return {
+        "threshold": float(threshold),
+        "recall": rec,
+        "specificity": div(tn, tn + fp),
+        "ppv": prec,
+        "npv": div(tn, tn + fn),
+        "flagged": div(tp + fp, len(y)),
+        "f1": div(2 * prec * rec, prec + rec),
+        "confusion": [tn, fp, fn, tp],
+    }
+
+
+def screening_report(y_cv, p_cv, y_test, p_test, target_recall: float = TARGET_RECALL) -> dict:
+    """Cut-off chosen on CV (out-of-fold) predictions, then applied unchanged to test."""
+    t = screening_threshold(y_cv, p_cv, target_recall)
+    return {
+        "target_recall": target_recall,
+        "threshold": t,
+        "cv": operating_point(y_cv, p_cv, t),
+        "test": operating_point(y_test, p_test, t),
+        "bands_test": {f"{b:.2f}": operating_point(y_test, p_test, b) for b in APP_BANDS},
+    }
+
+
+def print_screening(name: str, s: dict) -> None:
+    print(f"{name} screening cut-off {s['threshold']:.3f}: CV recall {s['cv']['recall']:.3f} | "
+          f"test recall {s['test']['recall']:.3f} specificity {s['test']['specificity']:.3f} "
+          f"flagged {s['test']['flagged']:.1%}")
+
+
 def locked_split(y: pd.Series):
     """The one train/test split every script uses (stratified 20%, seed 42)."""
     idx = np.arange(len(y))

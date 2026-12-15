@@ -1515,6 +1515,32 @@ else:
         st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
         st.markdown("""
         <div class="sec-head" style="margin-bottom:12px">
+          <div class="sec-head-title">Screening cut-offs (catch at least 85% of cases)</div>
+          <div class="sec-head-sub">The probability above which a person would be flagged to reach 85% recall</div>
+        </div>
+        """, unsafe_allow_html=True)
+        screening_rows = []
+        for name in DISEASE_META:
+            sc = metrics_for(name).get('screening')
+            if not sc:
+                continue
+            screening_rows.append({
+                "Model": name,
+                "Cut-off": f"{sc['threshold']:.1%}",
+                "Recall (test)": f"{sc['test']['recall']:.1%}",
+                "Specificity": f"{sc['test']['specificity']:.1%}",
+                "People flagged": f"{sc['test']['flagged']:.1%}",
+                "Recall at the app's 25% line": f"{sc['bands_test']['0.25']['recall']:.1%}",
+            })
+        if screening_rows:
+            st.dataframe(pd.DataFrame(screening_rows), use_container_width=True, hide_index=True)
+            st.caption("Each cut-off is chosen on the training split's cross-validation so that at least 85% of "
+                       "people with the condition are flagged, then checked once on the held-out test split. "
+                       "The app's Low/Medium/High bands are unchanged.")
+
+        st.markdown("<div style='height:16px'></div>", unsafe_allow_html=True)
+        st.markdown("""
+        <div class="sec-head" style="margin-bottom:12px">
           <div class="sec-head-title">Validation curves — locked held-out test split</div>
           <div class="sec-head-sub">Discrimination (ROC) and reliability (calibration: points on the diagonal mean the percentages can be taken at face value)</div>
         </div>

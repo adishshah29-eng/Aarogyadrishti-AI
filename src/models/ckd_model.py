@@ -89,9 +89,11 @@ def train_and_evaluate() -> dict:
     train_df = df.iloc[train_idx]
 
     print("CKD — 5-fold CV on the 80% train split (checkup features)...")
-    cv, _ = common.cross_validate(train_df, TARGET, fit, predict_frame)
+    cv, cv_probs = common.cross_validate(train_df, TARGET, fit, predict_frame)
     print("CKD — locked 20% test split...")
-    test, _, _, _ = common.holdout(df, TARGET, fit, predict_frame)
+    test, y_test, test_probs, _ = common.holdout(df, TARGET, fit, predict_frame)
+    screening = common.screening_report(train_df[TARGET].to_numpy(), cv_probs, y_test, test_probs)
+    common.print_screening("CKD", screening)
 
     # Comparison only: adding serum creatinine (leaky — the label is derived from it).
     with_creat = FEATURES + ['serum_creatinine']
@@ -106,7 +108,8 @@ def train_and_evaluate() -> dict:
 
     path = common.save_model(NAME, fit(df))
     print(f"Saved {path}")
-    return {'checkup_safe': {'cv': cv, 'test': test}, 'with_creatinine': {'cv': creat_cv}}
+    return {'checkup_safe': {'cv': cv, 'test': test, 'screening': screening},
+            'with_creatinine': {'cv': creat_cv}}
 
 
 # ── Prediction interface ───────────────────────────────────────────────────────

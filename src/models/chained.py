@@ -90,13 +90,17 @@ class ChainedRecipe:
             variants[vname] = (lambda f: (lambda d: self.fit(d, features=f)))(feats)
 
         results = {}
+        cv_probs = {}
         for vname, fit_fn in variants.items():
             print(f"{title} — {vname}: 5-fold CV on the 80% train split...")
-            cv, _ = common.cross_validate(train_df, self.target, fit_fn, self.predict_frame)
+            cv, cv_probs[vname] = common.cross_validate(train_df, self.target, fit_fn, self.predict_frame)
             results[vname] = {'cv': cv}
         print(f"{title} — chained: locked 20% test split...")
-        test, _, _, _ = common.holdout(df, self.target, lambda d: self.fit(d), self.predict_frame)
+        test, y_test, test_probs, _ = common.holdout(df, self.target, lambda d: self.fit(d), self.predict_frame)
         results['chained']['test'] = test
+        results['chained']['screening'] = common.screening_report(
+            train_df[self.target].to_numpy(), cv_probs['chained'], y_test, test_probs)
+        common.print_screening(title, results['chained']['screening'])
 
         for vname, r in results.items():
             m = r['cv']

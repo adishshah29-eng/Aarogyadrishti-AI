@@ -1,6 +1,6 @@
 {
   "_protocol": "Real data only (no SMOTE); blanks kept for XGBoost; Platt calibration on out-of-fold scores; hyperparameters tuned on the 80% train split only; cross-fitted upstream risks; 'test' = untouched stratified 20% split.",
-  "_generated": "2026-12-10",
+  "_generated": "2026-12-15",
   "diabetes": {
     "checkup_safe": {
       "cv": {
@@ -44,6 +44,72 @@
           168,
           77
         ]
+      },
+      "screening": {
+        "target_recall": 0.85,
+        "threshold": 0.1169,
+        "cv": {
+          "threshold": 0.1169,
+          "recall": 0.85,
+          "specificity": 0.6734,
+          "ppv": 0.3229,
+          "npv": 0.9608,
+          "flagged": 0.4076,
+          "f1": 0.468,
+          "confusion": [
+            3602,
+            1747,
+            147,
+            833
+          ]
+        },
+        "test": {
+          "threshold": 0.1169,
+          "recall": 0.8327,
+          "specificity": 0.7145,
+          "ppv": 0.3481,
+          "npv": 0.9589,
+          "flagged": 0.3702,
+          "f1": 0.491,
+          "confusion": [
+            956,
+            382,
+            41,
+            204
+          ]
+        },
+        "bands_test": {
+          "0.25": {
+            "threshold": 0.25,
+            "recall": 0.5469,
+            "specificity": 0.9126,
+            "ppv": 0.5339,
+            "npv": 0.9167,
+            "flagged": 0.1586,
+            "f1": 0.5403,
+            "confusion": [
+              1221,
+              117,
+              111,
+              134
+            ]
+          },
+          "0.50": {
+            "threshold": 0.5,
+            "recall": 0.3143,
+            "specificity": 0.9858,
+            "ppv": 0.8021,
+            "npv": 0.887,
+            "flagged": 0.0606,
+            "f1": 0.4516,
+            "confusion": [
+              1319,
+              19,
+              168,
+              77
+            ]
+          }
+        }
       }
     }
   },
@@ -90,6 +156,72 @@
           131,
           63
         ]
+      },
+      "screening": {
+        "target_recall": 0.85,
+        "threshold": 0.0972,
+        "cv": {
+          "threshold": 0.0972,
+          "recall": 0.8507,
+          "specificity": 0.5167,
+          "ppv": 0.2902,
+          "npv": 0.9371,
+          "flagged": 0.5525,
+          "f1": 0.4327,
+          "confusion": [
+            1729,
+            1617,
+            116,
+            661
+          ]
+        },
+        "test": {
+          "threshold": 0.0972,
+          "recall": 0.8866,
+          "specificity": 0.4886,
+          "ppv": 0.2867,
+          "npv": 0.949,
+          "flagged": 0.582,
+          "f1": 0.4332,
+          "confusion": [
+            409,
+            428,
+            22,
+            172
+          ]
+        },
+        "bands_test": {
+          "0.25": {
+            "threshold": 0.25,
+            "recall": 0.5979,
+            "specificity": 0.853,
+            "ppv": 0.4854,
+            "npv": 0.9015,
+            "flagged": 0.2318,
+            "f1": 0.5358,
+            "confusion": [
+              714,
+              123,
+              78,
+              116
+            ]
+          },
+          "0.50": {
+            "threshold": 0.5,
+            "recall": 0.3247,
+            "specificity": 0.9654,
+            "ppv": 0.6848,
+            "npv": 0.8605,
+            "flagged": 0.0892,
+            "f1": 0.4406,
+            "confusion": [
+              808,
+              29,
+              131,
+              63
+            ]
+          }
+        }
       }
     },
     "with_creatinine": {
@@ -159,6 +291,72 @@
           124,
           5
         ]
+      },
+      "screening": {
+        "target_recall": 0.85,
+        "threshold": 0.1026,
+        "cv": {
+          "threshold": 0.1026,
+          "recall": 0.8505,
+          "specificity": 0.4473,
+          "ppv": 0.216,
+          "npv": 0.9435,
+          "flagged": 0.5979,
+          "f1": 0.3445,
+          "confusion": [
+            1287,
+            1590,
+            77,
+            438
+          ]
+        },
+        "test": {
+          "threshold": 0.1026,
+          "recall": 0.814,
+          "specificity": 0.4757,
+          "ppv": 0.2178,
+          "npv": 0.9344,
+          "flagged": 0.5684,
+          "f1": 0.3437,
+          "confusion": [
+            342,
+            377,
+            24,
+            105
+          ]
+        },
+        "bands_test": {
+          "0.25": {
+            "threshold": 0.25,
+            "recall": 0.3256,
+            "specificity": 0.8693,
+            "ppv": 0.3088,
+            "npv": 0.8778,
+            "flagged": 0.1604,
+            "f1": 0.317,
+            "confusion": [
+              625,
+              94,
+              87,
+              42
+            ]
+          },
+          "0.50": {
+            "threshold": 0.5,
+            "recall": 0.0388,
+            "specificity": 0.9917,
+            "ppv": 0.4545,
+            "npv": 0.8519,
+            "flagged": 0.013,
+            "f1": 0.0714,
+            "confusion": [
+              713,
+              6,
+              124,
+              5
+            ]
+          }
+        }
       }
     },
     "isolated": {
@@ -251,6 +449,72 @@
           203,
           388
         ]
+      },
+      "screening": {
+        "target_recall": 0.85,
+        "threshold": 0.2833,
+        "cv": {
+          "threshold": 0.2833,
+          "recall": 0.8503,
+          "specificity": 0.6013,
+          "ppv": 0.5489,
+          "npv": 0.8757,
+          "flagged": 0.5627,
+          "f1": 0.6671,
+          "confusion": [
+            2493,
+            1653,
+            354,
+            2011
+          ]
+        },
+        "test": {
+          "threshold": 0.2833,
+          "recall": 0.8596,
+          "specificity": 0.6114,
+          "ppv": 0.5576,
+          "npv": 0.8842,
+          "flagged": 0.5596,
+          "f1": 0.6764,
+          "confusion": [
+            634,
+            403,
+            83,
+            508
+          ]
+        },
+        "bands_test": {
+          "0.25": {
+            "threshold": 0.25,
+            "recall": 0.8748,
+            "specificity": 0.5796,
+            "ppv": 0.5425,
+            "npv": 0.8904,
+            "flagged": 0.5854,
+            "f1": 0.6697,
+            "confusion": [
+              601,
+              436,
+              74,
+              517
+            ]
+          },
+          "0.50": {
+            "threshold": 0.5,
+            "recall": 0.6565,
+            "specificity": 0.783,
+            "ppv": 0.633,
+            "npv": 0.8,
+            "flagged": 0.3765,
+            "f1": 0.6445,
+            "confusion": [
+              812,
+              225,
+              203,
+              388
+            ]
+          }
+        }
       }
     },
     "isolated": {

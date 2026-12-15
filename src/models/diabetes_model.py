@@ -98,16 +98,19 @@ def train_and_evaluate() -> dict:
     df = load_training_frame()
     print("Diabetes — 5-fold CV on the 80% train split...")
     train_idx, _ = common.locked_split(df[TARGET])
-    cv, _ = common.cross_validate(df.iloc[train_idx], TARGET, fit, predict_frame)
+    train_df = df.iloc[train_idx]
+    cv, cv_probs = common.cross_validate(train_df, TARGET, fit, predict_frame)
     print("Diabetes — locked 20% test split...")
-    test, _, _, _ = common.holdout(df, TARGET, fit, predict_frame)
+    test, y_test, test_probs, _ = common.holdout(df, TARGET, fit, predict_frame)
+    screening = common.screening_report(train_df[TARGET].to_numpy(), cv_probs, y_test, test_probs)
+    common.print_screening("Diabetes", screening)
     for label, m in (("CV (train split)", cv), ("Held-out test", test)):
         print(f"  {label:17s} AUC={m['auc']:.4f}  Brier={m['brier']:.4f} (baseline {m['brier_baseline']:.4f})  "
               f"mean predicted={m['mean_predicted']:.3f} vs actual {m['prevalence']:.3f}")
 
     path = common.save_model(NAME, fit(df))
     print(f"Saved {path}")
-    return {'checkup_safe': {'cv': cv, 'test': test}}
+    return {'checkup_safe': {'cv': cv, 'test': test, 'screening': screening}}
 
 
 # ── Prediction interface ───────────────────────────────────────────────────────
