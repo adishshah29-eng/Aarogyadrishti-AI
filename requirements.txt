@@ -18,3 +18,6 @@ plotly>=5.18
 # turns .docx into text first.
 google-genai>=1.30,<3
 python-docx>=1.1
+
+# Research only: scripts/compare_algorithms.py (not used by the app).
+lightgbm==4.7.0

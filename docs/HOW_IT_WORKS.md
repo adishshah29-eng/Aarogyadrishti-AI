@@ -505,7 +505,7 @@ call entirely.
 
 ## 10. Testing
 
-Four test files under `tests/`, runnable with `python -m pytest tests/`:
+Five test files under `tests/`, runnable with `python -m pytest tests/`:
 
 - **`test_contracts.py`** — guards the *class* of bug an audit found once:
   input-unit mismatches between the dashboard and a model, features the
@@ -534,6 +534,12 @@ Four test files under `tests/`, runnable with `python -m pytest tests/`:
   rejection, what's-missing lists, applying values to the wizard, the
   extractor against a fake Gemini client, and a check that the registry's
   bounds match the wizard widgets exactly.
+- **`test_screening_and_comparison.py`** — the 85%-recall screening cut-off
+  maths on small hand-made examples, that every model in
+  `reports/model_metrics.json` has a screening block with CV recall >= 85%,
+  that all seven comparison algorithms fit and predict on data with real
+  blanks, and (once the comparison has been run) that its XGBoost rows match
+  the shipped models and all eight algorithms are present.
 
 ---
 
@@ -564,6 +570,19 @@ Both external AUCs currently exceed their CV numbers slightly (CKD:
 0.794 CV → 0.796 external; Heart: 0.712 CV → 0.778 external) — evidence
 the models generalize rather than having overfit their own training
 distribution.
+
+**Screening cut-offs and the algorithm comparison** — recall (sensitivity) matters most
+for a screening tool, and at the default 50% cut-off it is low because the
+probabilities are calibrated (few people reach 50%). `common.screening_threshold`
+therefore picks, for each model, the highest probability that still catches at least
+85% of cases in the *training split's out-of-fold predictions*; the held-out 20% is
+then scored once at that cut-off (`screening` in `reports/model_metrics.json`,
+shown in the dashboard's Technical Details). The app's Low / Medium / High / Critical
+bands are not changed by this. `scripts/compare_algorithms.py` repeats the whole protocol for
+eight algorithms (logistic regression, SVM, random forest, LightGBM, KNN, Gaussian
+naive Bayes, MLP and the shipped XGBoost) with identical data, split, blank handling
+and calibration, tuned on the train split only, with bootstrap confidence intervals;
+results are in `reports/algorithm_comparison.md`.
 
 ---
 
@@ -616,6 +635,7 @@ src/
     feature_engineering.py Shared derived-feature functions
     tuned_params.py        Loads Optuna results on top of each model's defaults
     upstream.py             add_upstream_risks() — the chaining glue
+    algorithms.py           Registry of the comparison algorithms (research only)
   chaining/
     cri.py                 CRI formula + get_full_risk_profile()
   explainability/
@@ -636,6 +656,7 @@ scripts/
   tune_hyperparameters.py    Optuna search
   analyze_shap_interactions.py  Finds real (not guessed) interaction features
   generate_eval_cache.py     Leakage-free 80/20 held-out ROC/calibration curves
+  compare_algorithms.py      Eight-algorithm comparison + 85%-recall cut-offs (reports/algorithm_comparison.*)
   run_external_validation.py Tests shipped models on an unseen NHANES cohort
 
 configs/
@@ -646,6 +667,7 @@ tests/
   test_regression.py         Locks in specific historical bug fixes
   test_wizard_e2e.py         Browser-driven UI tests (manual flow + report upload)
   test_report_ingest.py      Lab-report pipeline, no network
+  test_screening_and_comparison.py  Screening cut-off maths, metrics JSON, comparison registry
   fixtures/                  Canned Gemini response for tests
 
 reports/
