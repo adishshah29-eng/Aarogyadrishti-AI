@@ -16,3 +16,6 @@ env/
 # Secrets
 .streamlit/secrets.toml
 .env
+
+# Indian survey microdata (licensed; do not redistribute)
+data/raw/india/
