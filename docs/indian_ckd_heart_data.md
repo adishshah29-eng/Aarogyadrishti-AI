@@ -30,6 +30,31 @@ pages (data dictionaries could not be opened from this environment); check them 
 2. **PURE India** is the ideal source for a 10-year model, but it needs a formal collaboration proposal.
 3. No openly available Indian 10-year heart dataset exists; keep Framingham for training for now.
 
+## Confirmed from the BioLINCC data dictionaries (CARRS package "GHCoE New Delhi")
+
+Read directly from the dictionary PDFs (RA01, RA02, RA03). Data files are SAS `.sas7bdat`; the data
+itself has not been requested or seen yet.
+
+| Part | Study | Use for us |
+|---|---|---|
+| **RA01** | CARRS **Surveillance Study**, Delhi and Chennai: general-population adults (target about 4,000 fully measured people per site; actual n **unverified**) | **Yes** — best match |
+| RA02 | CARRS Translation **Trial**: 1,120 people who all have type 2 diabetes | No — only people with diabetes, cannot train or check a screening model |
+| **RA03** | **Solan Surveillance Study**, rural Himachal Pradesh, same design as RA01 | **Yes** — adds a rural north-Indian population (n unverified) |
+
+**RA01 variables relevant to the models** (dataset names in brackets):
+- Kidney: serum creatinine, serum urea, urine microalbumin, urine creatinine, urine protein (`lab`); cystatin C (`cystatin`). Creatinine gives eGFR and microalbumin/creatinine gives ACR, the same two criteria the current CKD label uses.
+- Other labs: fasting flag, total/HDL/LDL cholesterol, triglycerides, HbA1c, insulin (`lab`).
+- Exam: three systolic/diastolic readings, pulse, waist, height, weight (`anthropometry`, `angina`), tobacco details (`tobaccodetails`).
+- Heart events: at follow-ups 1–3 (`c1fup`, `c2fup`, `c3fup`) heart attack, stroke, kidney disease, hospital admissions, plus `heartdisease`, `stroke`, `angina`, `hf`, `inpatient` datasets.
+
+**Limits**
+- Follow-up is about **3–4 years**, not 10, so it can check the heart model's ranking and short-term calibration but not its 10-year percentages.
+- Follow-up events look **self-reported** at interview (unverified whether hospital records confirm them).
+- Delhi and Chennai (urban) and rural Solan only; data from 2010–14.
+- Only the baseline and first follow-ups are on BioLINCC; later follow-ups need the CARRS committee.
+
+**Request RA01 and RA03. Skip RA02.**
+
 ## To do (you)
 
 - **CARRS:** register at biolincc.nhlbi.nih.gov, open the study "Global Health Centers of Excellence (GHCoE) New Delhi", check data dictionaries ra01–ra03 for creatinine / urine albumin / events, then submit a request.
