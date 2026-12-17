@@ -1,0 +1,1099 @@
+{
+  "source": "NFHS-5 India 2019-21, DHS Household Member Recode (aggregate results only)",
+  "split": "cluster-grouped locked 20% test (seed 42); validation = 20% of train (cluster-grouped)",
+  "tasks": {
+    "diabetes": {
+      "n": 98066,
+      "prevalence": 0.16136071625231987,
+      "n_train": 63111,
+      "n_valid": 15330,
+      "n_test": 19625,
+      "feature_sets": {
+        "S1 body+BP": {
+          "features": [
+            "age",
+            "sex",
+            "bmi",
+            "waist_circumference",
+            "systolic_bp",
+            "diastolic_bp",
+            "tobacco"
+          ],
+          "models": {
+            "logistic_regression": {
+              "n": 19625,
+              "prevalence": 0.16229299363057326,
+              "auc": 0.6958931961330292,
+              "brier": 0.12788178332318179,
+              "brier_baseline": 0.13595397784899996,
+              "mean_predicted": 0.16309737940326127,
+              "calibration_slope": 0.9965416732663583,
+              "calibration_intercept": -0.011619875817171946,
+              "screening": {
+                "threshold": 0.10884210506628704,
+                "recall": 0.8511773940345368,
+                "specificity": 0.40109489051094893,
+                "ppv": 0.21589551644501076,
+                "npv": 0.932937181663837,
+                "flagged": 0.6398471337579618,
+                "f1": 0.3444289162749333,
+                "confusion": [
+                  6594,
+                  9846,
+                  474,
+                  2711
+                ]
+              },
+              "auc_ci95": [
+                0.684540498500754,
+                0.7064820839931425
+              ]
+            },
+            "xgboost": {
+              "n": 19625,
+              "prevalence": 0.16229299363057326,
+              "auc": 0.6960398499658145,
+              "brier": 0.12703355053642068,
+              "brier_baseline": 0.13595397784899996,
+              "mean_predicted": 0.16294372623588785,
+              "calibration_slope": 0.9893213238098407,
+              "calibration_intercept": -0.02092863160063276,
+              "screening": {
+                "threshold": 0.09891976670731192,
+                "recall": 0.8521193092621664,
+                "specificity": 0.40352798053527983,
+                "ppv": 0.21677316293929713,
+                "npv": 0.9337086558761436,
+                "flagged": 0.6379617834394904,
+                "f1": 0.3456224132441898,
+                "confusion": [
+                  6634,
+                  9806,
+                  471,
+                  2714
+                ]
+              },
+              "auc_ci95": [
+                0.6846216116179211,
+                0.7065447135429938
+              ]
+            },
+            "lightgbm": {
+              "n": 19625,
+              "prevalence": 0.16229299363057326,
+              "auc": 0.6961469326641381,
+              "brier": 0.12695726168023933,
+              "brier_baseline": 0.13595397784899996,
+              "mean_predicted": 0.16296764240856088,
+              "calibration_slope": 0.993415761305002,
+              "calibration_intercept": -0.015131485013376468,
+              "screening": {
+                "threshold": 0.0985606249679871,
+                "recall": 0.8511773940345368,
+                "specificity": 0.4062043795620438,
+                "ppv": 0.21734947486570994,
+                "npv": 0.9337248322147651,
+                "flagged": 0.6355668789808917,
+                "f1": 0.34627666368629456,
+                "confusion": [
+                  6678,
+                  9762,
+                  474,
+                  2711
+                ]
+              }
+            }
+          }
+        },
+        "S2 +geography": {
+          "features": [
+            "age",
+            "sex",
+            "bmi",
+            "waist_circumference",
+            "systolic_bp",
+            "diastolic_bp",
+            "tobacco",
+            "urban",
+            "state"
+          ],
+          "models": {
+            "logistic_regression": {
+              "n": 19625,
+              "prevalence": 0.16229299363057326,
+              "auc": 0.7045848182057776,
+              "brier": 0.12588768818647947,
+              "brier_baseline": 0.13595397784899996,
+              "mean_predicted": 0.16348339752034247,
+              "calibration_slope": 1.000995121945434,
+              "calibration_intercept": -0.008045930116550165,
+              "screening": {
+                "threshold": 0.10532745149019135,
+                "recall": 0.8514913657770801,
+                "specificity": 0.3998175182481752,
+                "ppv": 0.2155974242785595,
+                "npv": 0.9328697133125178,
+                "flagged": 0.6409681528662421,
+                "f1": 0.34407510784064954,
+                "confusion": [
+                  6573,
+                  9867,
+                  473,
+                  2712
+                ]
+              },
+              "auc_ci95": [
+                0.6946832089519854,
+                0.7155906120016209
+              ]
+            },
+            "xgboost": {
+              "n": 19625,
+              "prevalence": 0.16229299363057326,
+              "auc": 0.7093973614150882,
+              "brier": 0.125154631502128,
+              "brier_baseline": 0.13595397784899996,
+              "mean_predicted": 0.162983878411342,
+              "calibration_slope": 0.9797159270302933,
+              "calibration_intercept": -0.034978213949097794,
+              "screening": {
+                "threshold": 0.0998718603834893,
+                "recall": 0.8467817896389325,
+                "specificity": 0.4192214111922141,
+                "ppv": 0.22025316455696203,
+                "npv": 0.9338753387533876,
+                "flagged": 0.6239490445859872,
+                "f1": 0.3495787427090084,
+                "confusion": [
+                  6892,
+                  9548,
+                  488,
+                  2697
+                ]
+              },
+              "auc_ci95": [
+                0.6992731066101834,
+                0.7192862077042169
+              ]
+            },
+            "lightgbm": {
+              "n": 19625,
+              "prevalence": 0.16229299363057326,
+              "auc": 0.71042881779326,
+              "brier": 0.12503376144761988,
+              "brier_baseline": 0.13595397784899996,
+              "mean_predicted": 0.16287338695840928,
+              "calibration_slope": 0.9830148086723142,
+              "calibration_intercept": -0.02932488446840523,
+              "screening": {
+                "threshold": 0.09972299733374787,
+                "recall": 0.8455259026687598,
+                "specificity": 0.4208637469586375,
+                "ppv": 0.22048468970034388,
+                "npv": 0.9336121980839293,
+                "flagged": 0.6223694267515923,
+                "f1": 0.34976297162153386,
+                "confusion": [
+                  6919,
+                  9521,
+                  492,
+                  2693
+                ]
+              }
+            }
+          }
+        }
+      },
+      "per_state_test": [
+        {
+          "state_code": 2,
+          "n_test": 287,
+          "prevalence": 0.13240418118466898,
+          "mean_predicted": 0.16382549386747583,
+          "auc": 0.7326146692031282,
+          "recall_at_cutoff": 0.868421052631579
+        },
+        {
+          "state_code": 5,
+          "n_test": 276,
+          "prevalence": 0.12681159420289856,
+          "mean_predicted": 0.11418342564814245,
+          "auc": 0.6536455245998815,
+          "recall_at_cutoff": 0.6571428571428571
+        },
+        {
+          "state_code": 6,
+          "n_test": 400,
+          "prevalence": 0.165,
+          "mean_predicted": 0.16283680245178292,
+          "auc": 0.7392941389947378,
+          "recall_at_cutoff": 0.8636363636363636
+        },
+        {
+          "state_code": 7,
+          "n_test": 248,
+          "prevalence": 0.12096774193548387,
+          "mean_predicted": 0.09902622841248374,
+          "auc": 0.7941896024464832,
+          "recall_at_cutoff": 0.7
+        },
+        {
+          "state_code": 8,
+          "n_test": 1301,
+          "prevalence": 0.10760953112990007,
+          "mean_predicted": 0.13351644697153597,
+          "auc": 0.7307770394979697,
+          "recall_at_cutoff": 0.8357142857142857
+        },
+        {
+          "state_code": 9,
+          "n_test": 1774,
+          "prevalence": 0.1319052987598647,
+          "mean_predicted": 0.1546598321007023,
+          "auc": 0.693410755910756,
+          "recall_at_cutoff": 0.8034188034188035
+        },
+        {
+          "state_code": 10,
+          "n_test": 954,
+          "prevalence": 0.16352201257861634,
+          "mean_predicted": 0.1789382610086354,
+          "auc": 0.6491228070175439,
+          "recall_at_cutoff": 0.8269230769230769
+        },
+        {
+          "state_code": 12,
+          "n_test": 234,
+          "prevalence": 0.12393162393162394,
+          "mean_predicted": 0.13293058266597363,
+          "auc": 0.6668629100084104,
+          "recall_at_cutoff": 0.8275862068965517
+        },
+        {
+          "state_code": 13,
+          "n_test": 462,
+          "prevalence": 0.17965367965367965,
+          "mean_predicted": 0.16696286004570776,
+          "auc": 0.7219378834599611,
+          "recall_at_cutoff": 0.8795180722891566
+        },
+        {
+          "state_code": 14,
+          "n_test": 430,
+          "prevalence": 0.11395348837209303,
+          "mean_predicted": 0.10313779607475983,
+          "auc": 0.6808077561733357,
+          "recall_at_cutoff": 0.7346938775510204
+        },
+        {
+          "state_code": 20,
+          "n_test": 885,
+          "prevalence": 0.17627118644067796,
+          "mean_predicted": 0.15916559973144379,
+          "auc": 0.7178080264500019,
+          "recall_at_cutoff": 0.8269230769230769
+        },
+        {
+          "state_code": 21,
+          "n_test": 377,
+          "prevalence": 0.15915119363395225,
+          "mean_predicted": 0.12303499187289758,
+          "auc": 0.658832807570978,
+          "recall_at_cutoff": 0.7666666666666667
+        },
+        {
+          "state_code": 22,
+          "n_test": 1066,
+          "prevalence": 0.12288930581613508,
+          "mean_predicted": 0.13280556722959064,
+          "auc": 0.697134342980773,
+          "recall_at_cutoff": 0.8015267175572519
+        },
+        {
+          "state_code": 23,
+          "n_test": 1812,
+          "prevalence": 0.1280353200883002,
+          "mean_predicted": 0.12162598046681199,
+          "auc": 0.6342836097773898,
+          "recall_at_cutoff": 0.6810344827586207
+        },
+        {
+          "state_code": 24,
+          "n_test": 995,
+          "prevalence": 0.2150753768844221,
+          "mean_predicted": 0.2024546660998082,
+          "auc": 0.6469389830914116,
+          "recall_at_cutoff": 0.8457943925233645
+        },
+        {
+          "state_code": 27,
+          "n_test": 2499,
+          "prevalence": 0.17126850740296118,
+          "mean_predicted": 0.1686501747424545,
+          "auc": 0.705153950640126,
+          "recall_at_cutoff": 0.8761682242990654
+        },
+        {
+          "state_code": 28,
+          "n_test": 671,
+          "prevalence": 0.17883755588673622,
+          "mean_predicted": 0.18443013857277576,
+          "auc": 0.7189503932244405,
+          "recall_at_cutoff": 0.8916666666666667
+        },
+        {
+          "state_code": 29,
+          "n_test": 286,
+          "prevalence": 0.22727272727272727,
+          "mean_predicted": 0.22870548579427352,
+          "auc": 0.6753219631047686,
+          "recall_at_cutoff": 0.8923076923076924
+        },
+        {
+          "state_code": 33,
+          "n_test": 1385,
+          "prevalence": 0.23465703971119134,
+          "mean_predicted": 0.24303979669568782,
+          "auc": 0.7470522496371553,
+          "recall_at_cutoff": 0.9507692307692308
+        },
+        {
+          "state_code": 36,
+          "n_test": 2165,
+          "prevalence": 0.1653579676674365,
+          "mean_predicted": 0.16224337213532086,
+          "auc": 0.7078230840338472,
+          "recall_at_cutoff": 0.88268156424581
+        }
+      ],
+      "urban_rural_test": {
+        "urban": {
+          "n": 4748,
+          "auc": 0.745020201642848,
+          "prevalence": 0.1946082561078349,
+          "mean_predicted": 0.1890575904117058
+        },
+        "rural": {
+          "n": 14877,
+          "auc": 0.6910683715798505,
+          "prevalence": 0.15197956577266922,
+          "mean_predicted": 0.15466244367465265
+        }
+      },
+      "sex_test": {
+        "male": {
+          "n": 9148,
+          "auc": 0.7012892680996725,
+          "prevalence": 0.17665063401836467
+        },
+        "female": {
+          "n": 10477,
+          "auc": 0.7140647488397078,
+          "prevalence": 0.1497566097165219
+        }
+      },
+      "leave_states_out": {
+        "feature_set": "S1 body+BP",
+        "folds": [
+          {
+            "fold": 0,
+            "n_states_held_out": 7,
+            "n": 19607,
+            "auc": 0.7035062981028842,
+            "prevalence": 0.14760034681491305,
+            "mean_predicted": 0.1672201655333011
+          },
+          {
+            "fold": 1,
+            "n_states_held_out": 7,
+            "n": 19612,
+            "auc": 0.6987383692674893,
+            "prevalence": 0.16693860901488886,
+            "mean_predicted": 0.16371317237676564
+          },
+          {
+            "fold": 2,
+            "n_states_held_out": 7,
+            "n": 19608,
+            "auc": 0.6941729514725256,
+            "prevalence": 0.15355977152182781,
+            "mean_predicted": 0.15660485094788357
+          },
+          {
+            "fold": 3,
+            "n_states_held_out": 7,
+            "n": 19626,
+            "auc": 0.6845185508375593,
+            "prevalence": 0.14740650157953736,
+            "mean_predicted": 0.15218191530475167
+          },
+          {
+            "fold": 4,
+            "n_states_held_out": 8,
+            "n": 19613,
+            "auc": 0.7239308654786002,
+            "prevalence": 0.19130168765614644,
+            "mean_predicted": 0.1658252448809399
+          }
+        ]
+      }
+    },
+    "hypertension": {
+      "n": 1850977,
+      "prevalence": 0.2535660896920923,
+      "n_train": 1184305,
+      "n_valid": 297057,
+      "n_test": 369615,
+      "feature_sets": {
+        "S1 body": {
+          "features": [
+            "age",
+            "sex",
+            "bmi",
+            "waist_circumference",
+            "tobacco"
+          ],
+          "models": {
+            "logistic_regression": {
+              "n": 369615,
+              "prevalence": 0.2537694628194202,
+              "auc": 0.7427687056244971,
+              "brier": 0.16397351173956687,
+              "brier_baseline": 0.18937052255976308,
+              "mean_predicted": 0.2549983189005688,
+              "calibration_slope": 0.999774898479265,
+              "calibration_intercept": -0.007719387037415488,
+              "screening": {
+                "threshold": 0.16541380559939092,
+                "recall": 0.8507414949305415,
+                "specificity": 0.4865672291148511,
+                "ppv": 0.36040214804142523,
+                "npv": 0.9055356130738712,
+                "flagged": 0.5990314245904522,
+                "f1": 0.5063132915408238,
+                "confusion": [
+                  134204,
+                  141614,
+                  14000,
+                  79797
+                ]
+              },
+              "auc_ci95": [
+                0.7406649322656234,
+                0.745002194884095
+              ]
+            },
+            "xgboost": {
+              "n": 369615,
+              "prevalence": 0.2537694628194202,
+              "auc": 0.7459220764974437,
+              "brier": 0.1625603276422268,
+              "brier_baseline": 0.18937052255976308,
+              "mean_predicted": 0.2550971050523173,
+              "calibration_slope": 1.0022655876157505,
+              "calibration_intercept": -0.006186509090862526,
+              "screening": {
+                "threshold": 0.1706034880869569,
+                "recall": 0.8504003326332399,
+                "specificity": 0.49047560347765556,
+                "ppv": 0.36207280039582207,
+                "npv": 0.9060235476914422,
+                "flagged": 0.5960282997172733,
+                "f1": 0.5078988086520768,
+                "confusion": [
+                  135282,
+                  140536,
+                  14032,
+                  79765
+                ]
+              },
+              "auc_ci95": [
+                0.7438169164940565,
+                0.748494556819285
+              ]
+            },
+            "lightgbm": {
+              "n": 369615,
+              "prevalence": 0.2537694628194202,
+              "auc": 0.7459363050123596,
+              "brier": 0.16255938120492797,
+              "brier_baseline": 0.18937052255976308,
+              "mean_predicted": 0.2550901551657451,
+              "calibration_slope": 1.002569242305184,
+              "calibration_intercept": -0.00588132413770388,
+              "screening": {
+                "threshold": 0.17039627653594175,
+                "recall": 0.8507414949305415,
+                "specificity": 0.4895438296267829,
+                "ppv": 0.3617435060519516,
+                "npv": 0.9060560308673041,
+                "flagged": 0.5968101943914614,
+                "f1": 0.5076354938340325,
+                "confusion": [
+                  135025,
+                  140793,
+                  14000,
+                  79797
+                ]
+              }
+            }
+          }
+        },
+        "S2 +geography": {
+          "features": [
+            "age",
+            "sex",
+            "bmi",
+            "waist_circumference",
+            "tobacco",
+            "urban",
+            "state"
+          ],
+          "models": {
+            "logistic_regression": {
+              "n": 369615,
+              "prevalence": 0.2537694628194202,
+              "auc": 0.7485360700781526,
+              "brier": 0.16224606834798203,
+              "brier_baseline": 0.18937052255976308,
+              "mean_predicted": 0.25521905728207467,
+              "calibration_slope": 0.9977112925807571,
+              "calibration_intercept": -0.010736528727194323,
+              "screening": {
+                "threshold": 0.16477704421056585,
+                "recall": 0.8508800921138203,
+                "specificity": 0.49267633004372446,
+                "ppv": 0.3632036188387132,
+                "npv": 0.9066761856468013,
+                "flagged": 0.5945077986553576,
+                "f1": 0.5090962441314555,
+                "confusion": [
+                  135889,
+                  139929,
+                  13987,
+                  79810
+                ]
+              },
+              "auc_ci95": [
+                0.7462962920125841,
+                0.7508961076482333
+              ]
+            },
+            "xgboost": {
+              "n": 369615,
+              "prevalence": 0.2537694628194202,
+              "auc": 0.7549262301404198,
+              "brier": 0.16012274635260768,
+              "brier_baseline": 0.18937052255976308,
+              "mean_predicted": 0.25536393560691295,
+              "calibration_slope": 0.9982436144599288,
+              "calibration_intercept": -0.011212252210199957,
+              "screening": {
+                "threshold": 0.16865297948956118,
+                "recall": 0.8511892704457499,
+                "specificity": 0.501845419805814,
+                "ppv": 0.3675168823277588,
+                "npv": 0.9083976479235575,
+                "flagged": 0.5877440038959458,
+                "f1": 0.5133746575959053,
+                "confusion": [
+                  138418,
+                  137400,
+                  13958,
+                  79839
+                ]
+              },
+              "auc_ci95": [
+                0.7529323131890122,
+                0.7571525248420564
+              ]
+            },
+            "lightgbm": {
+              "n": 369615,
+              "prevalence": 0.2537694628194202,
+              "auc": 0.7549205612423668,
+              "brier": 0.16012188970910168,
+              "brier_baseline": 0.18937052255976308,
+              "mean_predicted": 0.2553464595349588,
+              "calibration_slope": 0.9986028129780493,
+              "calibration_intercept": -0.010796417043929156,
+              "screening": {
+                "threshold": 0.16922640741286843,
+                "recall": 0.8505495911383093,
+                "specificity": 0.5023856311045689,
+                "ppv": 0.36759434179606504,
+                "npv": 0.9081298948127273,
+                "flagged": 0.587178550654059,
+                "f1": 0.5133337837446553,
+                "confusion": [
+                  138567,
+                  137251,
+                  14018,
+                  79779
+                ]
+              }
+            }
+          }
+        },
+        "S3 +glucose": {
+          "features": [
+            "age",
+            "sex",
+            "bmi",
+            "waist_circumference",
+            "tobacco",
+            "urban",
+            "state",
+            "glucose"
+          ],
+          "models": {
+            "logistic_regression": {
+              "n": 369615,
+              "prevalence": 0.2537694628194202,
+              "auc": 0.7594342227976307,
+              "brier": 0.15725510671518625,
+              "brier_baseline": 0.18937052255976308,
+              "mean_predicted": 0.25540557186553214,
+              "calibration_slope": 0.995391281370209,
+              "calibration_intercept": -0.014565795951511123,
+              "screening": {
+                "threshold": 0.15931678599011612,
+                "recall": 0.8501444609102636,
+                "specificity": 0.49828510104489193,
+                "ppv": 0.3655781371061282,
+                "npv": 0.9072162226388192,
+                "flagged": 0.5901356817228738,
+                "f1": 0.5112913567581431,
+                "confusion": [
+                  137436,
+                  138382,
+                  14056,
+                  79741
+                ]
+              },
+              "auc_ci95": [
+                0.7570507325405407,
+                0.761701448827665
+              ]
+            },
+            "xgboost": {
+              "n": 369615,
+              "prevalence": 0.2537694628194202,
+              "auc": 0.767299785980944,
+              "brier": 0.15462232693688707,
+              "brier_baseline": 0.18937052255976308,
+              "mean_predicted": 0.25543951513568414,
+              "calibration_slope": 0.9952896864691608,
+              "calibration_intercept": -0.014864426402315617,
+              "screening": {
+                "threshold": 0.16538269911585965,
+                "recall": 0.8506242203908441,
+                "specificity": 0.5082191880152854,
+                "ppv": 0.37036039883394917,
+                "npv": 0.9091298228774151,
+                "flagged": 0.5828443109722279,
+                "f1": 0.5160384833050368,
+                "confusion": [
+                  140176,
+                  135642,
+                  14011,
+                  79786
+                ]
+              },
+              "auc_ci95": [
+                0.7649337623598159,
+                0.7694490819056077
+              ]
+            },
+            "lightgbm": {
+              "n": 369615,
+              "prevalence": 0.2537694628194202,
+              "auc": 0.7671547107472737,
+              "brier": 0.15465067929870102,
+              "brier_baseline": 0.18937052255976308,
+              "mean_predicted": 0.25542320611303054,
+              "calibration_slope": 0.9954829512407052,
+              "calibration_intercept": -0.014598533329681617,
+              "screening": {
+                "threshold": 0.16497264431030884,
+                "recall": 0.850858769470239,
+                "specificity": 0.5072294048974324,
+                "ppv": 0.3699559156881742,
+                "npv": 0.9090985886205911,
+                "flagged": 0.5836424387538385,
+                "f1": 0.5156888084776429,
+                "confusion": [
+                  139903,
+                  135915,
+                  13989,
+                  79808
+                ]
+              }
+            }
+          }
+        }
+      },
+      "per_state_test": [
+        {
+          "state_code": 1,
+          "n_test": 10645,
+          "prevalence": 0.22376702677313293,
+          "mean_predicted": 0.22237498179837825,
+          "auc": 0.7749661551555582,
+          "recall_at_cutoff": 0.809823677581864
+        },
+        {
+          "state_code": 2,
+          "n_test": 5630,
+          "prevalence": 0.2516873889875666,
+          "mean_predicted": 0.2576837729356074,
+          "auc": 0.7454573596092747,
+          "recall_at_cutoff": 0.8637967537050106
+        },
+        {
+          "state_code": 3,
+          "n_test": 10170,
+          "prevalence": 0.3935103244837758,
+          "mean_predicted": 0.38717359090466513,
+          "auc": 0.7636034447108482,
+          "recall_at_cutoff": 0.9372813593203398
+        },
+        {
+          "state_code": 4,
+          "n_test": 434,
+          "prevalence": 0.271889400921659,
+          "mean_predicted": 0.3080963012986728,
+          "auc": 0.7752225917185154,
+          "recall_at_cutoff": 0.8728813559322034
+        },
+        {
+          "state_code": 5,
+          "n_test": 6190,
+          "prevalence": 0.28336025848142166,
+          "mean_predicted": 0.2778177588840706,
+          "auc": 0.7594914445199584,
+          "recall_at_cutoff": 0.8814139110604333
+        },
+        {
+          "state_code": 6,
+          "n_test": 11991,
+          "prevalence": 0.2677841714619298,
+          "mean_predicted": 0.28227740800317813,
+          "auc": 0.7432452262261915,
+          "recall_at_cutoff": 0.8726253503581439
+        },
+        {
+          "state_code": 7,
+          "n_test": 5123,
+          "prevalence": 0.3080226429826274,
+          "mean_predicted": 0.31129730920681414,
+          "auc": 0.7738657063537606,
+          "recall_at_cutoff": 0.9005069708491762
+        },
+        {
+          "state_code": 8,
+          "n_test": 22315,
+          "prevalence": 0.19081335424602286,
+          "mean_predicted": 0.19631700156310877,
+          "auc": 0.7380787713808419,
+          "recall_at_cutoff": 0.7571629873179897
+        },
+        {
+          "state_code": 9,
+          "n_test": 43920,
+          "prevalence": 0.24369307832422588,
+          "mean_predicted": 0.24127652488261953,
+          "auc": 0.7323635860263222,
+          "recall_at_cutoff": 0.8246286088012706
+        },
+        {
+          "state_code": 10,
+          "n_test": 21037,
+          "prevalence": 0.22802680990635546,
+          "mean_predicted": 0.22041789336035267,
+          "auc": 0.7347246290528461,
+          "recall_at_cutoff": 0.7963310402334792
+        },
+        {
+          "state_code": 11,
+          "n_test": 2496,
+          "prevalence": 0.4387019230769231,
+          "mean_predicted": 0.434019651169277,
+          "auc": 0.7418305254889692,
+          "recall_at_cutoff": 0.9461187214611873
+        },
+        {
+          "state_code": 12,
+          "n_test": 10041,
+          "prevalence": 0.3221790658300966,
+          "mean_predicted": 0.329707357427184,
+          "auc": 0.7089716047437005,
+          "recall_at_cutoff": 0.9165378670788253
+        },
+        {
+          "state_code": 13,
+          "n_test": 5021,
+          "prevalence": 0.27683728340967934,
+          "mean_predicted": 0.2876734613431626,
+          "auc": 0.7613166200721604,
+          "recall_at_cutoff": 0.8964028776978418
+        },
+        {
+          "state_code": 14,
+          "n_test": 5384,
+          "prevalence": 0.28213224368499257,
+          "mean_predicted": 0.28545054448952195,
+          "auc": 0.7422762302767787,
+          "recall_at_cutoff": 0.9045424621461488
+        },
+        {
+          "state_code": 15,
+          "n_test": 4544,
+          "prevalence": 0.21941021126760563,
+          "mean_predicted": 0.2212782929410837,
+          "auc": 0.6935121688719952,
+          "recall_at_cutoff": 0.7662988966900702
+        },
+        {
+          "state_code": 16,
+          "n_test": 4166,
+          "prevalence": 0.23619779164666346,
+          "mean_predicted": 0.22703554393213382,
+          "auc": 0.722656788950039,
+          "recall_at_cutoff": 0.8109756097560976
+        },
+        {
+          "state_code": 17,
+          "n_test": 7223,
+          "prevalence": 0.1888412017167382,
+          "mean_predicted": 0.19932180373434932,
+          "auc": 0.7280068661442232,
+          "recall_at_cutoff": 0.7558651026392962
+        },
+        {
+          "state_code": 18,
+          "n_test": 17121,
+          "prevalence": 0.22025582617837744,
+          "mean_predicted": 0.22428065499437552,
+          "auc": 0.7519514191191004,
+          "recall_at_cutoff": 0.8164942985945373
+        },
+        {
+          "state_code": 19,
+          "n_test": 10747,
+          "prevalence": 0.21540895133525634,
+          "mean_predicted": 0.2264623262868977,
+          "auc": 0.7663944000229508,
+          "recall_at_cutoff": 0.8116630669546436
+        },
+        {
+          "state_code": 20,
+          "n_test": 12369,
+          "prevalence": 0.2404398092004204,
+          "mean_predicted": 0.2349192798780495,
+          "auc": 0.7387466791311466,
+          "recall_at_cutoff": 0.7989240080699395
+        },
+        {
+          "state_code": 21,
+          "n_test": 14215,
+          "prevalence": 0.25339430179387973,
+          "mean_predicted": 0.251562763852515,
+          "auc": 0.7347764961758685,
+          "recall_at_cutoff": 0.8631315935591338
+        },
+        {
+          "state_code": 22,
+          "n_test": 13315,
+          "prevalence": 0.26173488546751783,
+          "mean_predicted": 0.2689137412829219,
+          "auc": 0.7434313895768963,
+          "recall_at_cutoff": 0.8688665710186514
+        },
+        {
+          "state_code": 23,
+          "n_test": 24496,
+          "prevalence": 0.23816133246244284,
+          "mean_predicted": 0.23978646617743446,
+          "auc": 0.7544062817947496,
+          "recall_at_cutoff": 0.840761055879328
+        },
+        {
+          "state_code": 24,
+          "n_test": 18852,
+          "prevalence": 0.2079885423297263,
+          "mean_predicted": 0.2153245648218716,
+          "auc": 0.746530862506508,
+          "recall_at_cutoff": 0.7918898240244836
+        },
+        {
+          "state_code": 25,
+          "n_test": 1390,
+          "prevalence": 0.1474820143884892,
+          "mean_predicted": 0.17521744913616213,
+          "auc": 0.7472079860039107,
+          "recall_at_cutoff": 0.7219512195121951
+        },
+        {
+          "state_code": 27,
+          "n_test": 17455,
+          "prevalence": 0.24021770266399312,
+          "mean_predicted": 0.2446119135689263,
+          "auc": 0.7478980917812516,
+          "recall_at_cutoff": 0.8492725971857858
+        },
+        {
+          "state_code": 28,
+          "n_test": 6591,
+          "prevalence": 0.27203762706721285,
+          "mean_predicted": 0.28639747525888054,
+          "auc": 0.7664633339742088,
+          "recall_at_cutoff": 0.8934746235359732
+        },
+        {
+          "state_code": 29,
+          "n_test": 17388,
+          "prevalence": 0.26581550494593975,
+          "mean_predicted": 0.2744735454183301,
+          "auc": 0.762280929242424,
+          "recall_at_cutoff": 0.8768931198615318
+        },
+        {
+          "state_code": 30,
+          "n_test": 1388,
+          "prevalence": 0.3011527377521614,
+          "mean_predicted": 0.28935487730583637,
+          "auc": 0.8110565777142011,
+          "recall_at_cutoff": 0.9019138755980861
+        },
+        {
+          "state_code": 31,
+          "n_test": 913,
+          "prevalence": 0.25301204819277107,
+          "mean_predicted": 0.28160278252560955,
+          "auc": 0.8121199426184763,
+          "recall_at_cutoff": 0.8831168831168831
+        },
+        {
+          "state_code": 32,
+          "n_test": 6736,
+          "prevalence": 0.33922209026128264,
+          "mean_predicted": 0.3385036036698972,
+          "auc": 0.8151600677840447,
+          "recall_at_cutoff": 0.9382932166301969
+        },
+        {
+          "state_code": 33,
+          "n_test": 13353,
+          "prevalence": 0.3101924661124841,
+          "mean_predicted": 0.30333914663175593,
+          "auc": 0.7384476976570693,
+          "recall_at_cutoff": 0.9070497344278127
+        },
+        {
+          "state_code": 34,
+          "n_test": 1522,
+          "prevalence": 0.3469119579500657,
+          "mean_predicted": 0.33952020144468203,
+          "auc": 0.8019671056642887,
+          "recall_at_cutoff": 0.9204545454545454
+        },
+        {
+          "state_code": 35,
+          "n_test": 851,
+          "prevalence": 0.31492361927144535,
+          "mean_predicted": 0.30531330030983644,
+          "auc": 0.7506336243311743,
+          "recall_at_cutoff": 0.9104477611940298
+        },
+        {
+          "state_code": 36,
+          "n_test": 13856,
+          "prevalence": 0.2983545034642032,
+          "mean_predicted": 0.2909609901713667,
+          "auc": 0.7668127500388895,
+          "recall_at_cutoff": 0.8988872762457668
+        },
+        {
+          "state_code": 37,
+          "n_test": 727,
+          "prevalence": 0.3741403026134801,
+          "mean_predicted": 0.24352423877473123,
+          "auc": 0.6459316418875242,
+          "recall_at_cutoff": 0.7573529411764706
+        }
+      ],
+      "urban_rural_test": {
+        "urban": {
+          "n": 93636,
+          "auc": 0.7685524702596737,
+          "prevalence": 0.28379042248707764,
+          "mean_predicted": 0.28304870716164915
+        },
+        "rural": {
+          "n": 275979,
+          "auc": 0.7483041727684545,
+          "prevalence": 0.24358375093757134,
+          "mean_predicted": 0.24597086124509812
+        }
+      },
+      "sex_test": {
+        "male": {
+          "n": 172643,
+          "auc": 0.7341889101016821,
+          "prevalence": 0.2644068974705027
+        },
+        "female": {
+          "n": 196972,
+          "auc": 0.7712178505573942,
+          "prevalence": 0.2444459110939626
+        }
+      },
+      "leave_states_out": {
+        "feature_set": "S1 body",
+        "folds": [
+          {
+            "fold": 0,
+            "n_states_held_out": 6,
+            "n": 369809,
+            "auc": 0.746613183977652,
+            "prevalence": 0.24887982715401735,
+            "mean_predicted": 0.24790596743155263
+          },
+          {
+            "fold": 1,
+            "n_states_held_out": 7,
+            "n": 370009,
+            "auc": 0.7331512597757176,
+            "prevalence": 0.2546586704647725,
+            "mean_predicted": 0.24772095491891946
+          },
+          {
+            "fold": 2,
+            "n_states_held_out": 8,
+            "n": 369887,
+            "auc": 0.7536374570900524,
+            "prevalence": 0.2764817363140635,
+            "mean_predicted": 0.2688410870738112
+          },
+          {
+            "fold": 3,
+            "n_states_held_out": 7,
+            "n": 370817,
+            "auc": 0.7421503623048664,
+            "prevalence": 0.24862128758929608,
+            "mean_predicted": 0.24089919806820806
+          },
+          {
+            "fold": 4,
+            "n_states_held_out": 8,
+            "n": 370455,
+            "auc": 0.7522933213942237,
+            "prevalence": 0.23922203776437084,
+            "mean_predicted": 0.25738463027000397
+          }
+        ]
+      }
+    }
+  }
+}

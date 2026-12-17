@@ -1,0 +1,38 @@
+{
+  "note": "Model trained without any NHANES 'Non-Hispanic Asian' participants, scored on them.",
+  "asian": {
+    "n": 719,
+    "ckd_prevalence": 0.13908205841446453,
+    "auc": 0.7417205169628432,
+    "auc_ci95": [
+      0.681104749626907,
+      0.7972469104008724
+    ],
+    "brier": 0.10102355230835935,
+    "brier_baseline": 0.11973823944166001,
+    "mean_predicted": 0.15221146361221968,
+    "calibration_slope": 0.8648371601665119,
+    "calibration_intercept": -0.33029994628418125,
+    "cutoff_from_shipped_model": 0.0972,
+    "recall_at_cutoff": 0.77,
+    "specificity_at_cutoff": 0.5864297253634895,
+    "flagged": 0.4631432545201669
+  },
+  "comparison_random_non_asian_groups_same_size": {
+    "aucs": [
+      0.8236564354834985,
+      0.7959536146064643,
+      0.7905089934940681,
+      0.7815182336889108,
+      0.8312155576809217,
+      0.8160406232609905,
+      0.8253489847715735,
+      0.7912781662781663,
+      0.7991212653778559,
+      0.816261305165809
+    ],
+    "mean": 0.8070903179808259,
+    "min": 0.7815182336889108,
+    "max": 0.8312155576809217
+  }
+}
