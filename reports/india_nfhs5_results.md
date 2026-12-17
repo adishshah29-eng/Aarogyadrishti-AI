@@ -123,3 +123,32 @@ Heart (Framingham) has no ethnicity field, so it cannot be checked this way.
 * **UCI CKD (400 hospital patients, Tamil Nadu):** diagnosed patients versus a small healthy group, no sex column.
 * **Mendeley "Cardiovascular Disease Dataset" (1,000 rows):** age shows no link to heart disease (AUC 0.506), five simple
   inputs reach AUC 0.95 and twelve reach 0.997, and values contradict its own description (cholesterol 0 and 602 against a stated 126–564). It looks artificially structured, so it was not used.
+
+## 7. State-wise cut-offs (`scripts/state_cutoffs_india.py`, `reports/india_state_cutoffs.json`)
+
+Each state gets its own cut-off: the score that catches 85% of that state's cases in the validation split. A state with
+fewer than 100 validation cases is too noisy and uses the national cut-off instead. XGBoost with state and urban/rural inputs.
+Test split is only scored. National recall reproduces the earlier run (84.7% / 85.1%).
+
+| | Diabetes | Hypertension |
+|---|---|---|
+| States reported (200+ test people) | 20 | 36 |
+| States with their own cut-off | 9 | 34 |
+| States on the national fallback | 11 | 2 (incl. Ladakh) |
+| States under 80% recall, national cut-off | 5 | 8 |
+| States under 80% recall, state-wise | 5 (4 are fallback states) | 1 (Ladakh, fallback) |
+| Recall range across states, national cut-off | 66–95% | 72–95% |
+| Recall range, states with own cut-off | 80–90% | 81–88% |
+| Overall recall / flagged, national | 84.7% / 62.4% | 85.1% / 58.8% |
+| Overall recall / flagged, state-wise | 84.7% / 62.6% | 85.0% / 59.4% |
+
+* **Hypertension: it works.** Eight states under 80% recall become one. Rajasthan goes from 76% to 85% recall,
+  Gujarat 79% to 86%, Meghalaya 76% to 84%. Overall flagging barely moves (58.8% to 59.4%).
+* **Diabetes: it only helps where there is enough data.** Madhya Pradesh goes from 68% to 86% recall, but it flags
+  52% to 73% of people there. The four weakest states (Uttarakhand 66%, Delhi 70%, Manipur 73%, Odisha 77%) have too few
+  cases for their own cut-off and stay as bad as before. Gujarat's own cut-off still gives 80% on the test split, below the target.
+* **It cuts both ways.** States where the model ranks well get a *higher* cut-off: Tamil Nadu falls from 95% to 90%
+  recall but flags 62% instead of 74%; Kerala (Hypertension) 94% to 84%, flagging 52% instead of 67%.
+* Per-state recall rests on small numbers in some states (30 to 60 test cases in the weakest Diabetes states),
+  so individual state figures can move by several points. The pattern is more reliable than any one state.
+* Not done: grouping neighbouring states for the 11 fallback Diabetes states, or using NFHS-5 district data.

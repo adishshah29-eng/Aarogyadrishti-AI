@@ -1,0 +1,1025 @@
+{
+  "note": "XGBoost + geography inputs; cut-offs fitted on validation split, scored once on test split.",
+  "tasks": {
+    "diabetes": {
+      "feature_set": "S2 +geography",
+      "min_validation_cases_for_own_cutoff": 100,
+      "overall_test": {
+        "national_cutoff": {
+          "threshold": 0.0998718603834893,
+          "recall": 0.8467817896389325,
+          "specificity": 0.4192214111922141,
+          "flagged": 0.6239490445859872
+        },
+        "state_cutoffs": {
+          "recall": 0.8470957613814757,
+          "specificity": 0.4172749391727494,
+          "flagged": 0.6256305732484077
+        }
+      },
+      "summary": {
+        "states_reported": 20,
+        "states_with_own_cutoff": 9,
+        "states_on_national_fallback": 11,
+        "national_recall_range": [
+          0.6571428571428571,
+          0.9507692307692308
+        ],
+        "state_wise_recall_range_own_cutoff_states": [
+          0.7990654205607477,
+          0.8953846153846153
+        ],
+        "states_below_80pct_recall_national": 5,
+        "states_below_80pct_recall_state_wise": 5
+      },
+      "per_state_test": [
+        {
+          "state": "Himachal Pradesh",
+          "n_test": 287,
+          "test_cases": 38,
+          "cutoff_source": "national",
+          "state_threshold": 0.0998718603834893,
+          "national": {
+            "recall": 0.868421052631579,
+            "specificity": 0.3855421686746988,
+            "flagged": 0.6480836236933798
+          },
+          "state_wise": {
+            "recall": 0.868421052631579,
+            "specificity": 0.3855421686746988,
+            "flagged": 0.6480836236933798
+          }
+        },
+        {
+          "state": "Uttarakhand",
+          "n_test": 276,
+          "test_cases": 35,
+          "cutoff_source": "national",
+          "state_threshold": 0.0998718603834893,
+          "national": {
+            "recall": 0.6571428571428571,
+            "specificity": 0.5643153526970954,
+            "flagged": 0.463768115942029
+          },
+          "state_wise": {
+            "recall": 0.6571428571428571,
+            "specificity": 0.5643153526970954,
+            "flagged": 0.463768115942029
+          }
+        },
+        {
+          "state": "Haryana",
+          "n_test": 400,
+          "test_cases": 66,
+          "cutoff_source": "national",
+          "state_threshold": 0.0998718603834893,
+          "national": {
+            "recall": 0.8636363636363636,
+            "specificity": 0.45808383233532934,
+            "flagged": 0.595
+          },
+          "state_wise": {
+            "recall": 0.8636363636363636,
+            "specificity": 0.45808383233532934,
+            "flagged": 0.595
+          }
+        },
+        {
+          "state": "Delhi",
+          "n_test": 248,
+          "test_cases": 30,
+          "cutoff_source": "national",
+          "state_threshold": 0.0998718603834893,
+          "national": {
+            "recall": 0.7,
+            "specificity": 0.7247706422018348,
+            "flagged": 0.32661290322580644
+          },
+          "state_wise": {
+            "recall": 0.7,
+            "specificity": 0.7247706422018348,
+            "flagged": 0.32661290322580644
+          }
+        },
+        {
+          "state": "Rajasthan",
+          "n_test": 1301,
+          "test_cases": 140,
+          "cutoff_source": "own",
+          "state_threshold": 0.08974982277259072,
+          "national": {
+            "recall": 0.8357142857142857,
+            "specificity": 0.4892334194659776,
+            "flagged": 0.5457340507302075
+          },
+          "state_wise": {
+            "recall": 0.8571428571428571,
+            "specificity": 0.43583118001722654,
+            "flagged": 0.595695618754804
+          }
+        },
+        {
+          "state": "Uttar Pradesh",
+          "n_test": 1774,
+          "test_cases": 234,
+          "cutoff_source": "own",
+          "state_threshold": 0.09136693001768356,
+          "national": {
+            "recall": 0.8034188034188035,
+            "specificity": 0.43766233766233764,
+            "flagged": 0.5941375422773394
+          },
+          "state_wise": {
+            "recall": 0.8247863247863247,
+            "specificity": 0.3948051948051948,
+            "flagged": 0.6341600901916573
+          }
+        },
+        {
+          "state": "Bihar",
+          "n_test": 954,
+          "test_cases": 156,
+          "cutoff_source": "own",
+          "state_threshold": 0.09889163401952361,
+          "national": {
+            "recall": 0.8269230769230769,
+            "specificity": 0.3483709273182957,
+            "flagged": 0.6802935010482181
+          },
+          "state_wise": {
+            "recall": 0.8269230769230769,
+            "specificity": 0.3458646616541353,
+            "flagged": 0.6823899371069182
+          }
+        },
+        {
+          "state": "Arunachal Pradesh",
+          "n_test": 234,
+          "test_cases": 29,
+          "cutoff_source": "national",
+          "state_threshold": 0.0998718603834893,
+          "national": {
+            "recall": 0.8275862068965517,
+            "specificity": 0.45365853658536587,
+            "flagged": 0.5811965811965812
+          },
+          "state_wise": {
+            "recall": 0.8275862068965517,
+            "specificity": 0.45365853658536587,
+            "flagged": 0.5811965811965812
+          }
+        },
+        {
+          "state": "Nagaland",
+          "n_test": 462,
+          "test_cases": 83,
+          "cutoff_source": "national",
+          "state_threshold": 0.0998718603834893,
+          "national": {
+            "recall": 0.8795180722891566,
+            "specificity": 0.37994722955145116,
+            "flagged": 0.6666666666666666
+          },
+          "state_wise": {
+            "recall": 0.8795180722891566,
+            "specificity": 0.37994722955145116,
+            "flagged": 0.6666666666666666
+          }
+        },
+        {
+          "state": "Manipur",
+          "n_test": 430,
+          "test_cases": 49,
+          "cutoff_source": "national",
+          "state_threshold": 0.0998718603834893,
+          "national": {
+            "recall": 0.7346938775510204,
+            "specificity": 0.6089238845144357,
+            "flagged": 0.43023255813953487
+          },
+          "state_wise": {
+            "recall": 0.7346938775510204,
+            "specificity": 0.6089238845144357,
+            "flagged": 0.43023255813953487
+          }
+        },
+        {
+          "state": "Jharkhand",
+          "n_test": 885,
+          "test_cases": 156,
+          "cutoff_source": "national",
+          "state_threshold": 0.0998718603834893,
+          "national": {
+            "recall": 0.8269230769230769,
+            "specificity": 0.43621399176954734,
+            "flagged": 0.6101694915254238
+          },
+          "state_wise": {
+            "recall": 0.8269230769230769,
+            "specificity": 0.43621399176954734,
+            "flagged": 0.6101694915254238
+          }
+        },
+        {
+          "state": "Odisha",
+          "n_test": 377,
+          "test_cases": 60,
+          "cutoff_source": "national",
+          "state_threshold": 0.0998718603834893,
+          "national": {
+            "recall": 0.7666666666666667,
+            "specificity": 0.48580441640378547,
+            "flagged": 0.5543766578249337
+          },
+          "state_wise": {
+            "recall": 0.7666666666666667,
+            "specificity": 0.48580441640378547,
+            "flagged": 0.5543766578249337
+          }
+        },
+        {
+          "state": "Chhattisgarh",
+          "n_test": 1066,
+          "test_cases": 131,
+          "cutoff_source": "national",
+          "state_threshold": 0.0998718603834893,
+          "national": {
+            "recall": 0.8015267175572519,
+            "specificity": 0.5048128342245989,
+            "flagged": 0.5328330206378987
+          },
+          "state_wise": {
+            "recall": 0.8015267175572519,
+            "specificity": 0.5048128342245989,
+            "flagged": 0.5328330206378987
+          }
+        },
+        {
+          "state": "Madhya Pradesh",
+          "n_test": 1812,
+          "test_cases": 232,
+          "cutoff_source": "own",
+          "state_threshold": 0.058567821980445384,
+          "national": {
+            "recall": 0.6810344827586207,
+            "specificity": 0.5050632911392405,
+            "flagged": 0.5187637969094923
+          },
+          "state_wise": {
+            "recall": 0.8620689655172413,
+            "specificity": 0.28607594936708863,
+            "flagged": 0.7328918322295805
+          }
+        },
+        {
+          "state": "Gujarat",
+          "n_test": 995,
+          "test_cases": 214,
+          "cutoff_source": "own",
+          "state_threshold": 0.11156527593548161,
+          "national": {
+            "recall": 0.8457943925233645,
+            "specificity": 0.3201024327784891,
+            "flagged": 0.7155778894472362
+          },
+          "state_wise": {
+            "recall": 0.7990654205607477,
+            "specificity": 0.3687580025608195,
+            "flagged": 0.6673366834170854
+          }
+        },
+        {
+          "state": "Maharashtra",
+          "n_test": 2499,
+          "test_cases": 428,
+          "cutoff_source": "own",
+          "state_threshold": 0.10852027998202014,
+          "national": {
+            "recall": 0.8761682242990654,
+            "specificity": 0.3669724770642202,
+            "flagged": 0.6746698679471789
+          },
+          "state_wise": {
+            "recall": 0.8621495327102804,
+            "specificity": 0.4002897151134718,
+            "flagged": 0.6446578631452581
+          }
+        },
+        {
+          "state": "Andhra Pradesh",
+          "n_test": 671,
+          "test_cases": 120,
+          "cutoff_source": "own",
+          "state_threshold": 0.1428194408393242,
+          "national": {
+            "recall": 0.8916666666666667,
+            "specificity": 0.37749546279491836,
+            "flagged": 0.6706408345752608
+          },
+          "state_wise": {
+            "recall": 0.8333333333333334,
+            "specificity": 0.5372050816696915,
+            "flagged": 0.5290611028315947
+          }
+        },
+        {
+          "state": "Karnataka",
+          "n_test": 286,
+          "test_cases": 65,
+          "cutoff_source": "national",
+          "state_threshold": 0.0998718603834893,
+          "national": {
+            "recall": 0.8923076923076924,
+            "specificity": 0.2081447963800905,
+            "flagged": 0.8146853146853147
+          },
+          "state_wise": {
+            "recall": 0.8923076923076924,
+            "specificity": 0.2081447963800905,
+            "flagged": 0.8146853146853147
+          }
+        },
+        {
+          "state": "Tamil Nadu",
+          "n_test": 1385,
+          "test_cases": 325,
+          "cutoff_source": "own",
+          "state_threshold": 0.14635276233581446,
+          "national": {
+            "recall": 0.9507692307692308,
+            "specificity": 0.32547169811320753,
+            "flagged": 0.7393501805054151
+          },
+          "state_wise": {
+            "recall": 0.8953846153846153,
+            "specificity": 0.4669811320754717,
+            "flagged": 0.6180505415162455
+          }
+        },
+        {
+          "state": "Telangana",
+          "n_test": 2165,
+          "test_cases": 358,
+          "cutoff_source": "own",
+          "state_threshold": 0.11446109972025216,
+          "national": {
+            "recall": 0.88268156424581,
+            "specificity": 0.38848920863309355,
+            "flagged": 0.6563510392609699
+          },
+          "state_wise": {
+            "recall": 0.8603351955307262,
+            "specificity": 0.44327614831211953,
+            "flagged": 0.6069284064665127
+          }
+        }
+      ]
+    },
+    "hypertension": {
+      "feature_set": "S2 +geography",
+      "min_validation_cases_for_own_cutoff": 100,
+      "overall_test": {
+        "national_cutoff": {
+          "threshold": 0.16865297948956118,
+          "recall": 0.8511892704457499,
+          "specificity": 0.501845419805814,
+          "flagged": 0.5877440038959458
+        },
+        "state_cutoffs": {
+          "recall": 0.8495047816028232,
+          "specificity": 0.49234640233777344,
+          "flagged": 0.5944049889750146
+        }
+      },
+      "summary": {
+        "states_reported": 36,
+        "states_with_own_cutoff": 34,
+        "states_on_national_fallback": 2,
+        "national_recall_range": [
+          0.7219512195121951,
+          0.9461187214611873
+        ],
+        "state_wise_recall_range_own_cutoff_states": [
+          0.8097014925373134,
+          0.8768926925608953
+        ],
+        "states_below_80pct_recall_national": 8,
+        "states_below_80pct_recall_state_wise": 1
+      },
+      "per_state_test": [
+        {
+          "state": "Jammu & Kashmir",
+          "n_test": 10645,
+          "test_cases": 2382,
+          "cutoff_source": "own",
+          "state_threshold": 0.14367812083141032,
+          "national": {
+            "recall": 0.809823677581864,
+            "specificity": 0.5962725402396224,
+            "flagged": 0.49459840300610614
+          },
+          "state_wise": {
+            "recall": 0.8438287153652393,
+            "specificity": 0.5347936584775506,
+            "flagged": 0.5499295443870361
+          }
+        },
+        {
+          "state": "Himachal Pradesh",
+          "n_test": 5630,
+          "test_cases": 1417,
+          "cutoff_source": "own",
+          "state_threshold": 0.1837897903007562,
+          "national": {
+            "recall": 0.8637967537050106,
+            "specificity": 0.4635651554711607,
+            "flagged": 0.6188277087033748
+          },
+          "state_wise": {
+            "recall": 0.8426252646436133,
+            "specificity": 0.49988131972466177,
+            "flagged": 0.5863232682060391
+          }
+        },
+        {
+          "state": "Punjab",
+          "n_test": 10170,
+          "test_cases": 4002,
+          "cutoff_source": "own",
+          "state_threshold": 0.26695419108775587,
+          "national": {
+            "recall": 0.9372813593203398,
+            "specificity": 0.3352788586251621,
+            "flagged": 0.771976401179941
+          },
+          "state_wise": {
+            "recall": 0.8505747126436781,
+            "specificity": 0.5137808041504539,
+            "flagged": 0.6295968534906587
+          }
+        },
+        {
+          "state": "Chandigarh",
+          "n_test": 434,
+          "test_cases": 118,
+          "cutoff_source": "national",
+          "state_threshold": 0.16865297948956118,
+          "national": {
+            "recall": 0.8728813559322034,
+            "specificity": 0.4462025316455696,
+            "flagged": 0.6405529953917051
+          },
+          "state_wise": {
+            "recall": 0.8728813559322034,
+            "specificity": 0.4462025316455696,
+            "flagged": 0.6405529953917051
+          }
+        },
+        {
+          "state": "Uttarakhand",
+          "n_test": 6190,
+          "test_cases": 1754,
+          "cutoff_source": "own",
+          "state_threshold": 0.1868028587577546,
+          "national": {
+            "recall": 0.8814139110604333,
+            "specificity": 0.4736248872858431,
+            "flagged": 0.6269789983844911
+          },
+          "state_wise": {
+            "recall": 0.8648802736602053,
+            "specificity": 0.510595130748422,
+            "flagged": 0.5957996768982229
+          }
+        },
+        {
+          "state": "Haryana",
+          "n_test": 11991,
+          "test_cases": 3211,
+          "cutoff_source": "own",
+          "state_threshold": 0.19188407431376442,
+          "national": {
+            "recall": 0.8726253503581439,
+            "specificity": 0.43758542141230067,
+            "flagged": 0.6454841130848136
+          },
+          "state_wise": {
+            "recall": 0.8495795702273435,
+            "specificity": 0.48701594533029613,
+            "flagged": 0.6031190059211075
+          }
+        },
+        {
+          "state": "Delhi",
+          "n_test": 5123,
+          "test_cases": 1578,
+          "cutoff_source": "own",
+          "state_threshold": 0.20028641623009555,
+          "national": {
+            "recall": 0.9005069708491762,
+            "specificity": 0.44428772919605075,
+            "flagged": 0.6619168455982822
+          },
+          "state_wise": {
+            "recall": 0.8688212927756654,
+            "specificity": 0.5035260930888575,
+            "flagged": 0.611165332812805
+          }
+        },
+        {
+          "state": "Rajasthan",
+          "n_test": 22315,
+          "test_cases": 4258,
+          "cutoff_source": "own",
+          "state_threshold": 0.11500089589911888,
+          "national": {
+            "recall": 0.7571629873179897,
+            "specificity": 0.6093481752229053,
+            "flagged": 0.4605870490701322
+          },
+          "state_wise": {
+            "recall": 0.8543917332080789,
+            "specificity": 0.4614277011685219,
+            "flagged": 0.598834864440959
+          }
+        },
+        {
+          "state": "Uttar Pradesh",
+          "n_test": 43920,
+          "test_cases": 10703,
+          "cutoff_source": "own",
+          "state_threshold": 0.15286622163551303,
+          "national": {
+            "recall": 0.8246286088012706,
+            "specificity": 0.5032061896017099,
+            "flagged": 0.5766848816029144
+          },
+          "state_wise": {
+            "recall": 0.8463982061104364,
+            "specificity": 0.46599632718186473,
+            "flagged": 0.610132058287796
+          }
+        },
+        {
+          "state": "Bihar",
+          "n_test": 21037,
+          "test_cases": 4797,
+          "cutoff_source": "own",
+          "state_threshold": 0.13062250244104495,
+          "national": {
+            "recall": 0.7963310402334792,
+            "specificity": 0.534667487684729,
+            "flagged": 0.5408090507201597
+          },
+          "state_wise": {
+            "recall": 0.8611632270168855,
+            "specificity": 0.43897783251231526,
+            "flagged": 0.629462375814042
+          }
+        },
+        {
+          "state": "Sikkim",
+          "n_test": 2496,
+          "test_cases": 1095,
+          "cutoff_source": "own",
+          "state_threshold": 0.2780648351496935,
+          "national": {
+            "recall": 0.9461187214611873,
+            "specificity": 0.2740899357601713,
+            "flagged": 0.8225160256410257
+          },
+          "state_wise": {
+            "recall": 0.873972602739726,
+            "specificity": 0.4610992148465382,
+            "flagged": 0.6858974358974359
+          }
+        },
+        {
+          "state": "Arunachal Pradesh",
+          "n_test": 10041,
+          "test_cases": 3235,
+          "cutoff_source": "own",
+          "state_threshold": 0.21902644109517994,
+          "national": {
+            "recall": 0.9165378670788253,
+            "specificity": 0.31736702909197767,
+            "flagged": 0.7579922318494174
+          },
+          "state_wise": {
+            "recall": 0.8633693972179289,
+            "specificity": 0.41860123420511314,
+            "flagged": 0.672243800418285
+          }
+        },
+        {
+          "state": "Nagaland",
+          "n_test": 5021,
+          "test_cases": 1390,
+          "cutoff_source": "own",
+          "state_threshold": 0.21175010695840554,
+          "national": {
+            "recall": 0.8964028776978418,
+            "specificity": 0.46240705039933905,
+            "flagged": 0.6369249153555069
+          },
+          "state_wise": {
+            "recall": 0.8496402877697842,
+            "specificity": 0.5331864500137703,
+            "flagged": 0.5727942640908186
+          }
+        },
+        {
+          "state": "Manipur",
+          "n_test": 5384,
+          "test_cases": 1519,
+          "cutoff_source": "own",
+          "state_threshold": 0.19100377435220928,
+          "national": {
+            "recall": 0.9045424621461488,
+            "specificity": 0.42535575679172055,
+            "flagged": 0.6677191679049034
+          },
+          "state_wise": {
+            "recall": 0.8768926925608953,
+            "specificity": 0.47011642949547217,
+            "flagged": 0.6277860326894502
+          }
+        },
+        {
+          "state": "Mizoram",
+          "n_test": 4544,
+          "test_cases": 997,
+          "cutoff_source": "own",
+          "state_threshold": 0.15031680017453405,
+          "national": {
+            "recall": 0.7662988966900702,
+            "specificity": 0.5071891739498168,
+            "flagged": 0.5528169014084507
+          },
+          "state_wise": {
+            "recall": 0.8164493480441324,
+            "specificity": 0.4519312094727939,
+            "flagged": 0.6069542253521126
+          }
+        },
+        {
+          "state": "Tripura",
+          "n_test": 4166,
+          "test_cases": 984,
+          "cutoff_source": "own",
+          "state_threshold": 0.15438729338887655,
+          "national": {
+            "recall": 0.8109756097560976,
+            "specificity": 0.4880578252671276,
+            "flagged": 0.5825732117138742
+          },
+          "state_wise": {
+            "recall": 0.834349593495935,
+            "specificity": 0.4478315524827153,
+            "flagged": 0.6188190110417667
+          }
+        },
+        {
+          "state": "Meghalaya",
+          "n_test": 7223,
+          "test_cases": 1364,
+          "cutoff_source": "own",
+          "state_threshold": 0.12559772136858532,
+          "national": {
+            "recall": 0.7558651026392962,
+            "specificity": 0.5869602321215225,
+            "flagged": 0.4777793160736536
+          },
+          "state_wise": {
+            "recall": 0.841642228739003,
+            "specificity": 0.4470046082949309,
+            "flagged": 0.6075038072822927
+          }
+        },
+        {
+          "state": "Assam",
+          "n_test": 17121,
+          "test_cases": 3771,
+          "cutoff_source": "own",
+          "state_threshold": 0.14428110265472785,
+          "national": {
+            "recall": 0.8164942985945373,
+            "specificity": 0.5420224719101123,
+            "flagged": 0.536942935576193
+          },
+          "state_wise": {
+            "recall": 0.8578626359055953,
+            "specificity": 0.4820224719101124,
+            "flagged": 0.5928392033175632
+          }
+        },
+        {
+          "state": "West Bengal",
+          "n_test": 10747,
+          "test_cases": 2315,
+          "cutoff_source": "own",
+          "state_threshold": 0.15362848614678162,
+          "national": {
+            "recall": 0.8116630669546436,
+            "specificity": 0.5736480075901328,
+            "flagged": 0.5093514469154182
+          },
+          "state_wise": {
+            "recall": 0.8349892008639309,
+            "specificity": 0.5288187855787476,
+            "flagged": 0.5495487112682609
+          }
+        },
+        {
+          "state": "Jharkhand",
+          "n_test": 12369,
+          "test_cases": 2974,
+          "cutoff_source": "own",
+          "state_threshold": 0.14192444647165234,
+          "national": {
+            "recall": 0.7989240080699395,
+            "specificity": 0.5307078233102714,
+            "flagged": 0.5485487913331717
+          },
+          "state_wise": {
+            "recall": 0.839609952925353,
+            "specificity": 0.46279936136242683,
+            "flagged": 0.6099118764653569
+          }
+        },
+        {
+          "state": "Odisha",
+          "n_test": 14215,
+          "test_cases": 3602,
+          "cutoff_source": "own",
+          "state_threshold": 0.18754950303417411,
+          "national": {
+            "recall": 0.8631315935591338,
+            "specificity": 0.46207481390747196,
+            "flagged": 0.6203306366514245
+          },
+          "state_wise": {
+            "recall": 0.8350916157690172,
+            "specificity": 0.502402713653067,
+            "flagged": 0.5831164263102356
+          }
+        },
+        {
+          "state": "Chhattisgarh",
+          "n_test": 13315,
+          "test_cases": 3485,
+          "cutoff_source": "own",
+          "state_threshold": 0.17599748749337107,
+          "national": {
+            "recall": 0.8688665710186514,
+            "specificity": 0.4636826042726348,
+            "flagged": 0.6233571160345475
+          },
+          "state_wise": {
+            "recall": 0.8568149210903874,
+            "specificity": 0.4822990844354018,
+            "flagged": 0.6064588809613218
+          }
+        },
+        {
+          "state": "Madhya Pradesh",
+          "n_test": 24496,
+          "test_cases": 5834,
+          "cutoff_source": "own",
+          "state_threshold": 0.15913392421101247,
+          "national": {
+            "recall": 0.840761055879328,
+            "specificity": 0.5222912871074912,
+            "flagged": 0.5641737426518615
+          },
+          "state_wise": {
+            "recall": 0.8589304079533767,
+            "specificity": 0.4944271782231272,
+            "flagged": 0.5897289353363815
+          }
+        },
+        {
+          "state": "Gujarat",
+          "n_test": 18852,
+          "test_cases": 3921,
+          "cutoff_source": "own",
+          "state_threshold": 0.13639603654266963,
+          "national": {
+            "recall": 0.7918898240244836,
+            "specificity": 0.5753800817091956,
+            "flagged": 0.5010078506259282
+          },
+          "state_wise": {
+            "recall": 0.8587095128793675,
+            "specificity": 0.49380483557698746,
+            "flagged": 0.579514109908763
+          }
+        },
+        {
+          "state": "Dadra & Nagar Haveli and Daman & Diu",
+          "n_test": 1390,
+          "test_cases": 205,
+          "cutoff_source": "own",
+          "state_threshold": 0.1246828388158327,
+          "national": {
+            "recall": 0.7219512195121951,
+            "specificity": 0.6447257383966245,
+            "flagged": 0.4093525179856115
+          },
+          "state_wise": {
+            "recall": 0.8097560975609757,
+            "specificity": 0.540084388185654,
+            "flagged": 0.5115107913669065
+          }
+        },
+        {
+          "state": "Maharashtra",
+          "n_test": 17455,
+          "test_cases": 4193,
+          "cutoff_source": "own",
+          "state_threshold": 0.1704277308213161,
+          "national": {
+            "recall": 0.8492725971857858,
+            "specificity": 0.5059568692504901,
+            "flagged": 0.5793755370953881
+          },
+          "state_wise": {
+            "recall": 0.8459336990221799,
+            "specificity": 0.5099532498868948,
+            "flagged": 0.5755370953881409
+          }
+        },
+        {
+          "state": "Andhra Pradesh",
+          "n_test": 6591,
+          "test_cases": 1793,
+          "cutoff_source": "own",
+          "state_threshold": 0.2136576997290852,
+          "national": {
+            "recall": 0.8934746235359732,
+            "specificity": 0.4551896623593164,
+            "flagged": 0.6396601426187225
+          },
+          "state_wise": {
+            "recall": 0.8421639709983268,
+            "specificity": 0.542934556065027,
+            "flagged": 0.5618267334243665
+          }
+        },
+        {
+          "state": "Karnataka",
+          "n_test": 17388,
+          "test_cases": 4622,
+          "cutoff_source": "own",
+          "state_threshold": 0.19754315054018412,
+          "national": {
+            "recall": 0.8768931198615318,
+            "specificity": 0.4830017233275889,
+            "flagged": 0.612663906142167
+          },
+          "state_wise": {
+            "recall": 0.8416270012981394,
+            "specificity": 0.538931536894877,
+            "flagged": 0.5622268230963883
+          }
+        },
+        {
+          "state": "Goa",
+          "n_test": 1388,
+          "test_cases": 418,
+          "cutoff_source": "own",
+          "state_threshold": 0.23178928250621775,
+          "national": {
+            "recall": 0.9019138755980861,
+            "specificity": 0.5536082474226804,
+            "flagged": 0.5835734870317003
+          },
+          "state_wise": {
+            "recall": 0.8110047846889952,
+            "specificity": 0.6639175257731958,
+            "flagged": 0.47910662824207495
+          }
+        },
+        {
+          "state": "Lakshadweep",
+          "n_test": 913,
+          "test_cases": 231,
+          "cutoff_source": "own",
+          "state_threshold": 0.20945553932346994,
+          "national": {
+            "recall": 0.8831168831168831,
+            "specificity": 0.5498533724340176,
+            "flagged": 0.5596933187294633
+          },
+          "state_wise": {
+            "recall": 0.8441558441558441,
+            "specificity": 0.6422287390029325,
+            "flagged": 0.48083242059145676
+          }
+        },
+        {
+          "state": "Kerala",
+          "n_test": 6736,
+          "test_cases": 2285,
+          "cutoff_source": "own",
+          "state_threshold": 0.3054678995270184,
+          "national": {
+            "recall": 0.9382932166301969,
+            "specificity": 0.4691080656032352,
+            "flagged": 0.6690914489311164
+          },
+          "state_wise": {
+            "recall": 0.8367614879649891,
+            "specificity": 0.6441249157492698,
+            "flagged": 0.5190023752969121
+          }
+        },
+        {
+          "state": "Tamil Nadu",
+          "n_test": 13353,
+          "test_cases": 4142,
+          "cutoff_source": "own",
+          "state_threshold": 0.2305019727232071,
+          "national": {
+            "recall": 0.9070497344278127,
+            "specificity": 0.3963739007708175,
+            "flagged": 0.6977458249082603
+          },
+          "state_wise": {
+            "recall": 0.8305166586190246,
+            "specificity": 0.5216588861144285,
+            "flagged": 0.5875833146109488
+          }
+        },
+        {
+          "state": "Puducherry",
+          "n_test": 1522,
+          "test_cases": 528,
+          "cutoff_source": "own",
+          "state_threshold": 0.2162846621625487,
+          "national": {
+            "recall": 0.9204545454545454,
+            "specificity": 0.49295774647887325,
+            "flagged": 0.6504599211563732
+          },
+          "state_wise": {
+            "recall": 0.875,
+            "specificity": 0.5714285714285714,
+            "flagged": 0.5834428383705651
+          }
+        },
+        {
+          "state": "Andaman & Nicobar Islands",
+          "n_test": 851,
+          "test_cases": 268,
+          "cutoff_source": "own",
+          "state_threshold": 0.24083896978188568,
+          "national": {
+            "recall": 0.9104477611940298,
+            "specificity": 0.411663807890223,
+            "flagged": 0.6897767332549941
+          },
+          "state_wise": {
+            "recall": 0.8097014925373134,
+            "specificity": 0.5506003430531733,
+            "flagged": 0.5628672150411281
+          }
+        },
+        {
+          "state": "Telangana",
+          "n_test": 13856,
+          "test_cases": 4134,
+          "cutoff_source": "own",
+          "state_threshold": 0.20206603396974912,
+          "national": {
+            "recall": 0.8988872762457668,
+            "specificity": 0.4593704998971405,
+            "flagged": 0.6475173210161663
+          },
+          "state_wise": {
+            "recall": 0.8609095307208515,
+            "specificity": 0.5280806418432421,
+            "flagged": 0.5879763279445728
+          }
+        },
+        {
+          "state": "Ladakh",
+          "n_test": 727,
+          "test_cases": 272,
+          "cutoff_source": "national",
+          "state_threshold": 0.16865297948956118,
+          "national": {
+            "recall": 0.7573529411764706,
+            "specificity": 0.4879120879120879,
+            "flagged": 0.6038514442916093
+          },
+          "state_wise": {
+            "recall": 0.7573529411764706,
+            "specificity": 0.4879120879120879,
+            "flagged": 0.6038514442916093
+          }
+        }
+      ]
+    }
+  }
+}
